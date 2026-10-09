@@ -16,7 +16,7 @@
 | **Upstream Repository** | `https://github.com/paperless-ngx/paperless-ngx.git` |
 | **Release Tag** | `v2.12.1` |
 | **Commit SHA (Tag)** | `5f416a2b3478bd06569b0fa0d27cb0bb03ef0ecb` |
-| **Commit SHA (Nhánh Nhóm)** | `68858b8bf` (nhánh `nhom10-qa-fuzzing`) |
+| **Commit SHA (Nhánh Nhóm)** | `84000c96a` (nhánh `nhom10-qa-fuzzing`) |
 | **Docker Image** | `ghcr.io/paperless-ngx/paperless-ngx:2.12.1` |
 | **Python** | `3.11+` |
 | **Fuzz Engine** | `atheris==2.3.0` (dựa trên LLVM libFuzzer) |
