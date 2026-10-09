@@ -129,7 +129,7 @@ docker compose exec webserver python3 -m unittest discover \
 | **Master** | [`docs/Khung_Bao_Cao_Tong_Ket_Master.md`](docs/Khung_Bao_Cao_Tong_Ket_Master.md) | **Thành viên A** (Thiết lập khung) | ✅ Đã hoàn thành |
 | **D** | `docs/04_Phan_D_Ly_Thuyet_Fuzzing_Scope.md` | **Thành viên D** | ⏳ Phụ trách bởi TV D |
 | **E** | `docs/05_Phan_E_Thiet_Ke_Fuzz_Target_Corpus.md` | **Thành viên C** | ⏳ Phụ trách bởi TV C |
-| **F** | `tests/fuzzing/README.md` | **Thành viên B** | ⏳ Phụ trách bởi TV B |
+| **F** | [`tests/fuzzing/README.md`](tests/fuzzing/README.md) | **Thành viên B** | ✅ Đã hoàn thành |
 | **G** | `docs/06_Phan_G_Ket_Qua_Metrics_Crash_RCA.md` | **Thành viên D/B** | ⏳ Phụ trách bởi TV D/B |
 
 ---
