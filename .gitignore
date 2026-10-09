@@ -113,10 +113,7 @@ celerybeat-schedule*
 # ignore pnpm package store folder created when setting up the devcontainer
 .pnpm-store/
 
+
 # Git worktree local folder
 .worktrees
 
-# Fuzzing crashes (auto-generated crash files are ignored, but sample artifacts are committed)
-/tests/fuzzing/crashes/*
-!/tests/fuzzing/crashes/.gitkeep
-!/tests/fuzzing/crashes/crash_sample_*.bin

@@ -32,18 +32,21 @@ paperless-ngx/                              ← Thư mục gốc dự án (Root 
 │   ├── 01_Phan_A_Tong_Quan_He_Thong.md    ← [Thành viên A] Tổng quan, V-Model, Use Cases
 │   ├── 02_Phan_B_Kien_Truc_He_Thong.md    ← [Thành viên A] Kiến trúc, CFG, McCabe, Data Flow
 │   ├── 03_Phan_C_Huong_Dan_Cai_Dat_Demo.md ← [Thành viên A] Cài đặt, Demo, 4 loại kiểm thử
-│   ├── 04_Phan_D_Ly_Thuyet_Fuzzing_Scope.md ← [Thành viên D] Lý thuyết Fuzzing & Scope
-│   ├── 05_Phan_E_Thiet_Ke_Fuzz_Target_Corpus.md ← [Thành viên C] Thiết kế Fuzz Target
-│   ├── 06_Phan_G_Ket_Qua_Metrics_Crash_RCA.md ← [Thành viên D/B] Kết quả & RCA
-│   └── 07_Phan_H_Huong_Dan_Reproduce.md   ← [Thành viên A] Tái lập & Hồi quy
+│   ├── 07_Phan_H_Huong_Dan_Reproduce.md   ← [Thành viên A] Tái lập & Hồi quy
+│   ├── Dan_Y_Slide_Thuyet_Trinh.md        ← [Thành viên A] Khung dàn ý 15 slide thuyết trình
+│   ├── Khung_Bao_Cao_Tong_Ket_Master.md   ← [Thành viên A] Khung cấu trúc Báo cáo Master
+│   │
+│   ├── 04_Phan_D_Ly_Thuyet_Fuzzing_Scope.md ← [Thành viên D sẽ tạo và thực hiện]
+│   ├── 05_Phan_E_Thiet_Ke_Fuzz_Target_Corpus.md ← [Thành viên C sẽ tạo và thực hiện]
+│   └── 06_Phan_G_Ket_Qua_Metrics_Crash_RCA.md ← [Thành viên D & B sẽ tạo và thực hiện]
 │
 ├── tests/
 │   └── fuzzing/                            ← Mã kiểm thử Fuzzing tự động
-│       ├── corpus/                         ← Bộ Seed Corpus (sample_simple.pdf, ...)
-│       ├── crashes/                        ← Tệp nhị phân gây crash
-│       ├── minimized_inputs/               ← Tệp crash đã rút gọn tối giản
-│       ├── fuzz_parser.py                  ← Fuzz Target Harness (Atheris)
-│       └── README.md                       ← Hướng dẫn chạy Fuzzing (Phần F)
+│       ├── fuzz_parser.py                  ← [Thành viên B sẽ lập trình]
+│       ├── README.md                       ← [Thành viên B sẽ viết (Phần F)]
+│       ├── corpus/                         ← [Thành viên C sẽ thu thập Seed Corpus]
+│       ├── crashes/                        ← [Thành viên B & C sẽ thu thập khi chạy Fuzzing]
+│       └── minimized_inputs/               ← [Thành viên C sẽ rút gọn Minimized Inputs]
 │
 ├── src/                                    ← Mã nguồn Django backend (SUT)
 ├── src-ui/                                 ← Mã nguồn Angular frontend
@@ -104,52 +107,30 @@ docker compose exec webserver python3 manage.py createsuperuser
 
 ### Chiến dịch Fuzzing tự động (Overnight Run)
 ```bash
-# Chạy với bộ Seed Corpus, giới hạn 30 phút
-docker compose exec webserver python3 \
-  /usr/src/paperless/tests/fuzzing/fuzz_parser.py \
-  /usr/src/paperless/tests/fuzzing/corpus/ \
-  -max_total_time=1800 \
-  -timeout=10 \
-  -artifact_prefix=/usr/src/paperless/tests/fuzzing/crashes/
-```
-
-### Tái hiện lỗi Crash đã phát hiện (Reproduce DEF-01)
-```bash
-docker compose exec webserver python3 /usr/src/paperless/tests/fuzzing/fuzz_parser.py \
-  /usr/src/paperless/tests/fuzzing/minimized_inputs/crash_sample_01.bin
-```
-
-### Chạy bộ kiểm thử hồi quy (Regression Tests)
+### Chạy bộ kiểm thử hồi quy cơ bản của Paperless-ngx
 ```bash
 docker compose exec webserver python3 -m unittest discover \
-  -s /usr/src/paperless/tests -p "test_parsers*.py"
+  -s /usr/src/paperless/tests -p "test_*.py"
 ```
+
+> 💡 *Lưu ý:* Các lệnh chạy Fuzz Target (`fuzz_parser.py`) và nạp Seed Corpus sẽ do **Thành viên B & C** triển khai trong thư mục `tests/fuzzing/`.
 
 ---
 
 ## 📊 5. Bản đồ Tài liệu Báo cáo
 
-| Phần | File | Người phụ trách | Nội dung chính |
+| Phần | File | Người phụ trách | Trạng thái |
 | :---: | :--- | :--- | :--- |
-| **A** | [`docs/01_Phan_A_Tong_Quan_He_Thong.md`](docs/01_Phan_A_Tong_Quan_He_Thong.md) | Thành viên A | Tổng quan, V-Model, Error→Fault→Failure, Actors, Use Cases |
-| **B** | [`docs/02_Phan_B_Kien_Truc_He_Thong.md`](docs/02_Phan_B_Kien_Truc_He_Thong.md) | Thành viên A | C4 Container Diagram, CFG, Cyclomatic Complexity, 3 Data Flows |
-| **C** | [`docs/03_Phan_C_Huong_Dan_Cai_Dat_Demo.md`](docs/03_Phan_C_Huong_Dan_Cai_Dat_Demo.md) | Thành viên A | Cài đặt step-by-step, 4 loại kiểm thử hệ thống (Lab 5) |
-| **D** | [`docs/04_Phan_D_Ly_Thuyet_Fuzzing_Scope.md`](docs/04_Phan_D_Ly_Thuyet_Fuzzing_Scope.md) | Thành viên D | Lý thuyết Fuzzing, phạm vi, rủi ro, tiêu chí Pass/Fail |
-| **E** | [`docs/05_Phan_E_Thiet_Ke_Fuzz_Target_Corpus.md`](docs/05_Phan_E_Thiet_Ke_Fuzz_Target_Corpus.md) | Thành viên C | Thiết kế Test Model, cấu trúc Fuzz Target, Seed Corpus |
-| **F** | [`tests/fuzzing/README.md`](tests/fuzzing/README.md) | Thành viên B | Hướng dẫn chạy Atheris, các tham số Fuzzer |
-| **G** | [`docs/06_Phan_G_Ket_Qua_Metrics_Crash_RCA.md`](docs/06_Phan_G_Ket_Qua_Metrics_Crash_RCA.md) | Thành viên D/B | Metrics, Defect Summary, Root Cause Analysis |
-| **H** | [`docs/07_Phan_H_Huong_Dan_Reproduce.md`](docs/07_Phan_H_Huong_Dan_Reproduce.md) | Thành viên A | Tái lập môi trường, Truy vết lỗi, Regression Suite |
-
----
-
-## 🐛 6. Tóm tắt Lỗi Phát hiện (Defect Summary)
-
-| Mã Defect | Loại Lỗi | File gây crash | Mức độ |
-| :--- | :--- | :--- | :--- |
-| **DEF-01** | `Unhandled PdfError` - XRef table hỏng | `crashes/crash_sample_01.bin` (minimized) | 🔴 High |
-| **DEF-02** | `Decompression Bomb / Timeout` - Image 65535×65535 | `crashes/crash_sample_02.bin` | 🟡 Medium |
-
-> Chi tiết phân tích RCA và đề xuất sửa lỗi tại: [`docs/06_Phan_G_Ket_Qua_Metrics_Crash_RCA.md`](docs/06_Phan_G_Ket_Qua_Metrics_Crash_RCA.md)
+| **A** | [`docs/01_Phan_A_Tong_Quan_He_Thong.md`](docs/01_Phan_A_Tong_Quan_He_Thong.md) | **Thành viên A** | ✅ Đã hoàn thành |
+| **B** | [`docs/02_Phan_B_Kien_Truc_He_Thong.md`](docs/02_Phan_B_Kien_Truc_He_Thong.md) | **Thành viên A** | ✅ Đã hoàn thành |
+| **C** | [`docs/03_Phan_C_Huong_Dan_Cai_Dat_Demo.md`](docs/03_Phan_C_Huong_Dan_Cai_Dat_Demo.md) | **Thành viên A** | ✅ Đã hoàn thành |
+| **H** | [`docs/07_Phan_H_Huong_Dan_Reproduce.md`](docs/07_Phan_H_Huong_Dan_Reproduce.md) | **Thành viên A** | ✅ Đã hoàn thành |
+| **Slide** | [`docs/Dan_Y_Slide_Thuyet_Trinh.md`](docs/Dan_Y_Slide_Thuyet_Trinh.md) | **Thành viên A** (Hỗ trợ) | ✅ Đã hoàn thành |
+| **Master** | [`docs/Khung_Bao_Cao_Tong_Ket_Master.md`](docs/Khung_Bao_Cao_Tong_Ket_Master.md) | **Thành viên A** (Thiết lập khung) | ✅ Đã hoàn thành |
+| **D** | `docs/04_Phan_D_Ly_Thuyet_Fuzzing_Scope.md` | **Thành viên D** | ⏳ Phụ trách bởi TV D |
+| **E** | `docs/05_Phan_E_Thiet_Ke_Fuzz_Target_Corpus.md` | **Thành viên C** | ⏳ Phụ trách bởi TV C |
+| **F** | `tests/fuzzing/README.md` | **Thành viên B** | ⏳ Phụ trách bởi TV B |
+| **G** | `docs/06_Phan_G_Ket_Qua_Metrics_Crash_RCA.md` | **Thành viên D/B** | ⏳ Phụ trách bởi TV D/B |
 
 ---
 
