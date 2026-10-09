@@ -115,3 +115,7 @@ celerybeat-schedule*
 
 # Git worktree local folder
 .worktrees
+
+# Fuzzing crashes
+/tests/fuzzing/crashes/*
+!/tests/fuzzing/crashes/.gitkeep

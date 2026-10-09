@@ -1,0 +1,69 @@
+services:
+  broker:
+    image: docker.io/library/redis:7-alpine
+    container_name: paperless_broker
+    restart: unless-stopped
+    volumes:
+      - redisdata:/data
+    networks:
+      - paperless_net
+
+  db:
+    image: docker.io/library/postgres:15-alpine
+    container_name: paperless_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-paperless}
+      POSTGRES_USER: ${POSTGRES_USER:-paperless}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-paperless_password}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - paperless_net
+
+  webserver:
+    image: ghcr.io/paperless-ngx/paperless-ngx:${PAPERLESS_VERSION:-2.12.1}
+    container_name: paperless_webserver
+    restart: unless-stopped
+    depends_on:
+      - db
+      - broker
+    ports:
+      - "8000:8000"
+    environment:
+      PAPERLESS_REDIS: redis://broker:6379
+      PAPERLESS_DBHOST: db
+      PAPERLESS_DBPORT: 5432
+      PAPERLESS_DBNAME: ${POSTGRES_DB:-paperless}
+      PAPERLESS_DBUSER: ${POSTGRES_USER:-paperless}
+      PAPERLESS_DBPASS: ${POSTGRES_PASSWORD:-paperless_password}
+      PAPERLESS_OCR_LANGUAGE: eng+vie
+      PAPERLESS_SECRET_KEY: ${PAPERLESS_SECRET_KEY:-dev_secret_key_for_testing_nhom10}
+      PAPERLESS_TIME_ZONE: Asia/Ho_Chi_Minh
+      PAPERLESS_URL: http://localhost:8000
+      USERMAP_UID: 1000
+      USERMAP_GID: 1000
+      PAPERLESS_TASK_WORKERS: 2
+      PAPERLESS_THREADS_PER_WORKER: 2
+      PAPERLESS_WEBSERVER_WORKERS: 2
+    volumes:
+      # Dữ liệu bền vững của hệ thống
+      - ./data:/usr/src/paperless/data
+      - ./media:/usr/src/paperless/media
+      - ./consume:/usr/src/paperless/consume
+      - ./export:/usr/src/paperless/export
+      # ÁNH XẠ TRỰC TIẾP MÃ NGUỒN TỪ FOLDER NỘI BỘ paperless-ngx/src
+      # Giúp mọi can thiệp kiểm thử, instrumentation và sửa mã nguồn có hiệu lực tức thì
+      - ./src:/usr/src/paperless/src
+      # Gắn thư mục kiểm thử tự động của nhóm vào container
+      - ./tests:/usr/src/paperless/tests
+    networks:
+      - paperless_net
+
+networks:
+  paperless_net:
+    driver: bridge
+
+volumes:
+  pgdata:
+  redisdata:

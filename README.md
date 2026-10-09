@@ -1,103 +1,97 @@
-[![ci](https://github.com/paperless-ngx/paperless-ngx/workflows/ci/badge.svg)](https://github.com/paperless-ngx/paperless-ngx/actions)
-[![Crowdin](https://badges.crowdin.net/paperless-ngx/localized.svg)](https://crowdin.com/project/paperless-ngx)
-[![Documentation Status](https://img.shields.io/github/deployments/paperless-ngx/paperless-ngx/github-pages?label=docs)](https://docs.paperless-ngx.com)
-[![codecov](https://codecov.io/gh/paperless-ngx/paperless-ngx/branch/main/graph/badge.svg?token=VK6OUPJ3TY)](https://codecov.io/gh/paperless-ngx/paperless-ngx)
-[![Chat on Matrix](https://matrix.to/img/matrix-badge.svg)](https://matrix.to/#/%23paperlessngx%3Amatrix.org)
-[![demo](https://cronitor.io/badges/ve7ItY/production/W5E_B9jkelG9ZbDiNHUPQEVH3MY.svg)](https://demo.paperless-ngx.com)
+# DỰ ÁN KIỂM THỬ NÂNG CAO PAPERLESS-NGX (R08) BẰNG FUZZ TESTING (K09)
+**Khoa Công nghệ Thông tin – Trường Đại học Đà Lạt**  
+**Môn học:** Kiểm thử Phần mềm (Software Testing)  
+**Giảng viên hướng dẫn:** ThS. Nguyễn Thế Lâm  
+**Nhóm thực hiện:** Nhóm 10  
+**Tổ hợp đề tài:** `[R08] paperless-ngx/paperless-ngx` × `[K09] Fuzz Testing`  
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://github.com/paperless-ngx/paperless-ngx/blob/main/docs/assets/logo_full_white.png" width="50%">
-    <source media="(prefers-color-scheme: light)" srcset="https://github.com/paperless-ngx/paperless-ngx/blob/main/docs/assets/logo_full_black.png" width="50%">
-    <img src="https://github.com/paperless-ngx/paperless-ngx/blob/main/docs/assets/logo_full_black.png" width="50%">
-  </picture>
-</p>
+---
 
-<!-- omit in toc -->
+## 1. Thông tin Đóng gói & Khóa Cứng Phiên bản (Pinned Release)
+- **Hệ thống mục tiêu (Target SUT):** Mã nguồn gốc trong thư mục [`./paperless-ngx/`](file:///d:/KTPM/KTPM_Nhom10_R08-K09/paperless-ngx/) (Upstream: [Paperless-ngx](https://github.com/paperless-ngx/paperless-ngx.git)).
+- **Mã nguồn hạt nhân thực thi:** Mã nguồn trong folder `paperless-ngx/` được ánh xạ (Bind Mount) trực tiếp vào Docker Container (`./paperless-ngx/src:/usr/src/paperless/src`).
+- **Thẻ phát hành cố định (Pinned Tag):** `v2.12.1` (Commit SHA: `5f416a2b3478bd06569b0fa0d27cb0bb03ef0ecb`).
+- **Mã Commit SHA nhánh làm việc cục bộ:** `138160cbda97796ffbc8c7048139c728210c020d` (trong folder `paperless-ngx`).
+- **Hình ảnh Docker Base:** `ghcr.io/paperless-ngx/paperless-ngx:2.12.1`.
+- **Bảng quản lý công việc nhóm:** [Trello Board / Jira Scrum Dashboard](https://trello.com/b/ktpm-nhom10-paperless-fuzzing).
 
-# Paperless-ngx
+---
 
-Paperless-ngx is a document management system that transforms your physical documents into a searchable online archive so you can keep, well, _less paper_.
+## 2. Bảng Phân Công Nhiệm Vụ 4 Thành Viên (QA Team Agile Roles)
 
-Paperless-ngx is the official successor to the original [Paperless](https://github.com/the-paperless-project/paperless) & [Paperless-ng](https://github.com/jonaswinkler/paperless-ng) projects and is designed to distribute the responsibility of advancing and supporting the project among a team of people. [Consider joining us!](#community-support)
+| Thành viên | Vai trò đảm nhiệm | Phạm vi trách nhiệm chính trong 2 Sprint | Sản phẩm bàn giao (Deliverables) |
+| :---: | :--- | :--- | :--- |
+| **Thành viên A** | **System Architect & Packager** | Dựng Docker Compose, thiết kế kiến trúc hệ thống, tài liệu hóa Phần A, B, C, H; đóng gói tái lập môi trường. | `docs/01_Phan_A...`, `02_Phan_B...`, `03_Phan_C...`, `07_Phan_H...`, `docker-compose.yml`, `.env.example`. |
+| **Thành viên B** | **Fuzz Coder & RCA Analyst** | Nghiên cứu thư viện Atheris/libFuzzer, lập trình Fuzz Target `fuzz_parser.py`, giám sát chạy Fuzzing, phân tích RCA. | `tests/fuzzing/fuzz_parser.py`, `tests/fuzzing/README.md` (Phần F), phân tích lỗi tại Phần G. |
+| **Thành viên C** | **Corpus & Test Design / Collector** | Thu thập và chuẩn hóa Seed Corpus (<30KB), thiết kế Test Model, trích xuất Minimized Inputs khi có crash. | `docs/05_Phan_E...`, thư mục `corpus/`, `minimized_inputs/`, đo lường Code Coverage. |
+| **Thành viên D** | **Scrum Master & QA Manager** | Điều phối tiến độ Scrum/Trello, viết Phần D, Phần G, tổng hợp Báo cáo Master PDF, Slide thuyết trình. | `docs/04_Phan_D...`, `docs/06_Phan_G...`, `Slide_Thuyet_Trinh.pptx`, `Peer_Evaluation.xlsx`. |
 
-Thanks to the generous folks at [DigitalOcean](https://m.do.co/c/8d70b916d462), a demo is available at [demo.paperless-ngx.com](https://demo.paperless-ngx.com) using login `demo` / `demo`. _Note: demo content is reset frequently and confidential information should not be uploaded._
+---
 
-- [Features](#features)
-- [Getting started](#getting-started)
-- [Contributing](#contributing)
-  - [Community Support](#community-support)
-  - [Translation](#translation)
-  - [Feature Requests](#feature-requests)
-  - [Bugs](#bugs)
-- [Related Projects](#related-projects)
-- [Important Note](#important-note)
+## 3. Bảng Ánh Xạ Toàn Diện với Khung Đào Tạo Môn Học (Curriculum Alignment Matrix)
 
-<p align="right">This project is supported by:<br/>
-  <a href="https://m.do.co/c/8d70b916d462" style="padding-top: 4px; display: block;">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://opensource.nyc3.cdn.digitaloceanspaces.com/attribution/assets/SVG/DO_Logo_horizontal_white.svg" width="140px">
-      <source media="(prefers-color-scheme: light)" srcset="https://opensource.nyc3.cdn.digitaloceanspaces.com/attribution/assets/SVG/DO_Logo_horizontal_blue.svg" width="140px">
-      <img src="https://opensource.nyc3.cdn.digitaloceanspaces.com/attribution/assets/SVG/DO_Logo_horizontal_black_.svg" width="140px">
-    </picture>
-  </a>
-</p>
+Toàn bộ hệ thống tài liệu và sản phẩm thực thi của nhóm được xây dựng bám sát 100% nội dung lý thuyết và bài tập thực hành từ 10 tài liệu bài giảng/lab của ThS. Nguyễn Thế Lâm:
 
-# Features
+| STT | Tài liệu Học tập của Môn học | Nội dung cốt lõi áp dụng vào Dự án Paperless-ngx | Vị trí thể hiện trong Dự án |
+| :---: | :--- | :--- | :--- |
+| **1** | **Hướng dẫn Đề tài Môn học** (`huong-dan-thuc-hien-de-tai.pdf`) | Chuẩn hóa cấu trúc báo cáo 8 phần (Phần A đến H); lựa chọn tổ hợp `[R08] x [K09]`; thiết lập quy trình quản lý dự án Agile/Scrum. | Cấu trúc thư mục `docs/`, `tests/`, và Master Report. |
+| **2** | **Kế hoạch Triển khai Dự án** (`Ke_Hoach_Trien_Khai_Du_An.pdf`) | Phân chia tiến độ 2 Sprint (Sprint 1: Môi trường & Thiết kế; Sprint 2: Fuzzing & Đóng gói); phân vai 4 thành viên A, B, C, D rõ ràng. | Phân công công việc, lịch trình Day-by-Day và Scrum Ceremonies. |
+| **3** | **Chương 1: Giới thiệu KTPM** (`Chuong_1_Gioi_Thieu_KTPM.pdf`) | Định nghĩa Myers & IEEE về testing; chuỗi chi phí sửa lỗi tăng vọt theo thời gian ($1\times \rightarrow 100\times$); tư duy và phẩm chất của Tester. | [docs/01_Phan_A...](file:///d:/KTPM/KTPM_Nhom10_R08-K09/docs/01_Phan_A_Tong_Quan_He_Thong.md) |
+| **4** | **Bài Thực hành 1: Giới thiệu KTPM** (`Bai_Thuc_Hanh_1_Gioi_Thieu_KTPM.pdf`) | Phân biệt Error - Fault - Failure; Xác minh (Verification) vs Thẩm định (Validation); 4 cấp độ kiểm thử theo V-Model; Kiểm thử tĩnh vs động. | [docs/01_Phan_A...](file:///d:/KTPM/KTPM_Nhom10_R08-K09/docs/01_Phan_A_Tong_Quan_He_Thong.md) & [docs/07_Phan_H...](file:///d:/KTPM/KTPM_Nhom10_R08-K09/docs/07_Phan_H_Huong_Dan_Reproduce.md) |
+| **5** | **Chương 2: Kiểm thử Hộp đen** (`Chuong_2_Kiem_Thu_Hop_Den.pdf`) | Phân vùng tương đương (Equivalence Partitioning); Phân tích giá trị biên (BVA); Bảng quyết định (Decision Table); Pairwise Testing (Mảng trực giao & Allpairs); Đoán lỗi (Error Guessing). | [docs/05_Phan_E...](file:///d:/KTPM/KTPM_Nhom10_R08-K09/docs/05_Phan_E_Thiet_Ke_Fuzz_Target_Corpus.md) & Thiết kế Seed Corpus |
+| **6** | **Bài Thực hành 2: Kiểm thử Động & Truy vết Lỗi** (`Bai_Thuc_Hanh_2_Kiem_Thu_Dong_Truy_Vet_Loi.pdf`) | Lập trình Dynamic Test Script; Bảng truy vết căn nguyên (Failure $\rightarrow$ Error $\rightarrow$ Fault); Sử dụng Debugger/Breakpoint; Lỗi ranh giới biên. | [docs/07_Phan_H...](file:///d:/KTPM/KTPM_Nhom10_R08-K09/docs/07_Phan_H_Huong_Dan_Reproduce.md) (Mục 4) |
+| **7** | **Bài Thực hành 3: Kiểm thử Hộp đen** (`Bai_Thuc_Hanh_3_Kiem_Thu_Hop_Den.pdf`) | Áp dụng BVA & Bảng quyết định rút gọn (ký hiệu `-`); Thiết kế bộ kiểm thử hồi quy (Regression Test Suite 5 ca); Đoán lỗi tràn số và lỗi thứ tự logic. | [docs/07_Phan_H...](file:///d:/KTPM/KTPM_Nhom10_R08-K09/docs/07_Phan_H_Huong_Dan_Reproduce.md) (Mục 5) |
+| **8** | **Chương 3: Kiểm thử Hộp trắng** (`Chuong_3_Kiem_Thu_Hop_Trang.pdf`) | Vẽ đồ thị dòng (Control Flow Graph); Tính toán Cyclomatic Complexity McCabe: $V(G) = E - N + 2 = P + 1 = \text{Regions}$; Tiêu chuẩn bao phủ dòng lệnh, nhánh, điều kiện, đa điều kiện; Kiểm thử vòng lặp; Phân tích bùng nổ đường đi $2^{32}$. | [docs/02_Phan_B...](file:///d:/KTPM/KTPM_Nhom10_R08-K09/docs/02_Phan_B_Kien_Truc_He_Thong.md) (Mục 3) |
+| **9** | **Bài Thực hành 3: Kiểm thử Hộp trắng** (`Bai_Thuc_Hanh_3_Kiem_Thu_Hop_Trang.pdf`) | Phân tích Basis Path; So sánh bao phủ nhánh vs lỗi sai toán tử logic (Logic Mutant); Phân tích đường đi không thể thực thi (Infeasible Path); Kiểm thử vòng lặp các ca $0, 1, 2, m, n-1, n, n+1$. | [docs/02_Phan_B...](file:///d:/KTPM/KTPM_Nhom10_R08-K09/docs/02_Phan_B_Kien_Truc_He_Thong.md) & [docs/04_Phan_D...](file:///d:/KTPM/KTPM_Nhom10_R08-K09/docs/04_Phan_D_Ly_Thuyet_Fuzzing_Scope.md) |
+| **10** | **Bài Thực hành 5: Kiểm thử Hệ thống API** (`Bai_Thuc_Hanh_5_Kiem_Thu_He_Thong.pdf`) | Lập trình tự động bằng Python `unittest`, `requests`, `threading`: (1) Kiểm thử chức năng toàn diện (Full User Workflow), (2) Kiểm thử chịu tải (50 concurrent threads), (3) Kiểm thử hồi phục (Crash simulation), (4) Kiểm thử an toàn (Auth token validation). | [docs/03_Phan_C...](file:///d:/KTPM/KTPM_Nhom10_R08-K09/docs/03_Phan_C_Huong_Dan_Cai_Dat_Demo.md) (Mục 5) |
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/paperless-ngx/paperless-ngx/main/docs/assets/screenshots/documents-smallcards-dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/paperless-ngx/paperless-ngx/main/docs/assets/screenshots/documents-smallcards.png">
-  <img src="https://raw.githubusercontent.com/paperless-ngx/paperless-ngx/main/docs/assets/screenshots/documents-smallcards.png">
-</picture>
+---
 
-A full list of [features](https://docs.paperless-ngx.com/#features) and [screenshots](https://docs.paperless-ngx.com/#screenshots) are available in the [documentation](https://docs.paperless-ngx.com/).
+## 4. Bản đồ Tài liệu Báo cáo Tổng kết (Cấu trúc A - H)
 
-# Getting started
+Toàn bộ báo cáo chuyên môn của nhóm được lưu trữ trong thư mục [`docs/`](file:///d:/KTPM/KTPM_Nhom10_R08-K09/docs/):
 
-The easiest way to deploy paperless is `docker compose`. The files in the [`/docker/compose` directory](https://github.com/paperless-ngx/paperless-ngx/tree/main/docker/compose) are configured to pull the image from the GitHub container registry.
+- 📄 [**docs/01_Phan_A_Tong_Quan_He_Thong.md**](file:///d:/KTPM/KTPM_Nhom10_R08-K09/docs/01_Phan_A_Tong_Quan_He_Thong.md): Mục tiêu hệ thống, V-Model, Verification/Validation, Error-Fault-Failure, Actors, Use Cases ma trận, cấu trúc thư mục codebase, công nghệ hạt nhân và luồng dữ liệu tổng quan.
+- 📄 [**docs/02_Phan_B_Kien_Truc_He_Thong.md**](file:///d:/KTPM/KTPM_Nhom10_R08-K09/docs/02_Phan_B_Kien_Truc_He_Thong.md): Sơ đồ C4 Container Diagram, phân tích sâu 5 module kiểm thử, Đồ thị dòng CFG & Cyclomatic Complexity McCabe cho Parser, Kiểm thử vòng lặp, chi tiết 3 luồng dữ liệu cốt lõi (Ingestion & OCR, Full-text Search, Auth API).
+- 📄 [**docs/03_Phan_C_Huong_Dan_Cai_Dat_Demo.md**](file:///d:/KTPM/KTPM_Nhom10_R08-K09/docs/03_Phan_C_Huong_Dan_Cai_Dat_Demo.md): Hướng dẫn cài đặt từng bước, tài liệu hóa cấu hình Docker Compose, bằng chứng 3 luồng cốt lõi và **4 loại hình kiểm thử hệ thống theo chuẩn Bài thực hành 5** (Chức năng, Chịu tải 50 luồng, Hồi phục sau crash, An toàn API).
+- 📄 [**docs/04_Phan_D_Ly_Thuyet_Fuzzing_Scope.md**](file:///d:/KTPM/KTPM_Nhom10_R08-K09/docs/04_Phan_D_Ly_Thuyet_Fuzzing_Scope.md): Cơ sở lý thuyết Fuzzing, lý do chọn phạm vi (Scope), các giả định, rủi ro và tiêu chí Pass/Fail.
+- 📄 [**docs/05_Phan_E_Thiet_Ke_Fuzz_Target_Corpus.md**](file:///d:/KTPM/KTPM_Nhom10_R08-K09/docs/05_Phan_E_Thiet_Ke_Fuzz_Target_Corpus.md): Thiết kế kịch bản Fuzz Target, cấu trúc đầu vào và bộ Seed Corpus ban đầu (kết hợp phân vùng tương đương & BVA).
+- 📄 [**tests/fuzzing/README.md (Phần F)**](file:///d:/KTPM/KTPM_Nhom10_R08-K09/tests/fuzzing/README.md): Hướng dẫn lệnh chạy mã nguồn Fuzz Target tự động và cài đặt môi trường Atheris.
+- 📄 [**docs/06_Phan_G_Ket_Qua_Metrics_Crash_RCA.md**](file:///d:/KTPM/KTPM_Nhom10_R08-K09/docs/06_Phan_G_Ket_Qua_Metrics_Crash_RCA.md): Chỉ số thực thi (Metrics), danh sách lỗi phát hiện, phân tích nguyên nhân gốc rễ (Root Cause Analysis - RCA).
+- 📄 [**docs/07_Phan_H_Huong_Dan_Reproduce.md**](file:///d:/KTPM/KTPM_Nhom10_R08-K09/docs/07_Phan_H_Huong_Dan_Reproduce.md): Khóa cứng phiên bản, quy trình tái lập (Reproduce) trên máy sạch, Bảng truy vết căn nguyên (Failure $\rightarrow$ Error $\rightarrow$ Fault) và Bộ kiểm thử hồi quy (Regression Test Suite).
 
-If you'd like to jump right in, you can configure a `docker compose` environment with our install script:
+---
+
+## 5. Hướng dẫn Khởi động Nhanh (Quick Start)
 
 ```bash
-bash -c "$(curl -L https://raw.githubusercontent.com/paperless-ngx/paperless-ngx/main/install-paperless-ngx.sh)"
+# 1. Sao chép file cấu hình môi trường
+cp .env.example .env
+
+# 2. Khởi chạy toàn bộ hệ thống Paperless-ngx bằng Docker Compose
+docker compose up -d
+
+# 3. Kiểm tra trạng thái các container
+docker compose ps
+
+# 4. Tạo tài khoản Quản trị viên (Superuser)
+docker compose exec webserver python3 manage.py createsuperuser
+
+# 5. Truy cập giao diện Web Dashboard
+# Mở trình duyệt: http://localhost:8000
 ```
 
-More details and step-by-step guides for alternative installation methods can be found in [the documentation](https://docs.paperless-ngx.com/setup/#installation).
+---
 
-Migrating from Paperless-ng is easy, just drop in the new docker image! See the [documentation on migrating](https://docs.paperless-ngx.com/setup/#migrating-to-paperless-ngx) for more details.
+## 6. Hướng dẫn Tái hiện Kiểm thử Fuzzing (Reproduce Fuzz Testing)
 
-<!-- omit in toc -->
+```bash
+# Chạy Fuzz Harness kiểm tra với bộ Seed Corpus
+docker compose exec webserver python3 /usr/src/paperless/tests/fuzzing/fuzz_parser.py /usr/src/paperless/tests/fuzzing/corpus/
 
-### Documentation
+# Tái hiện lỗi sập cụ thể với tệp gây lỗi tối giản (Minimized Crash Input)
+docker compose exec webserver python3 /usr/src/paperless/tests/fuzzing/fuzz_parser.py /usr/src/paperless/tests/fuzzing/minimized_inputs/crash_sample_01.bin
+```
 
-The documentation for Paperless-ngx is available at [https://docs.paperless-ngx.com](https://docs.paperless-ngx.com/).
-
-# Contributing
-
-If you feel like contributing to the project, please do! Bug fixes, enhancements, visual fixes etc. are always welcome. If you want to implement something big: Please start a discussion about that! The [documentation](https://docs.paperless-ngx.com/development/) has some basic information on how to get started.
-
-## Community Support
-
-People interested in continuing the work on paperless-ngx are encouraged to reach out here on github and in the [Matrix Room](https://matrix.to/#/#paperless:matrix.org). If you would like to contribute to the project on an ongoing basis there are multiple [teams](https://github.com/orgs/paperless-ngx/people) (frontend, ci/cd, etc) that could use your help so please reach out!
-
-## Translation
-
-Paperless-ngx is available in many languages that are coordinated on Crowdin. If you want to help out by translating paperless-ngx into your language, please head over to https://crowdin.com/project/paperless-ngx, and thank you! More details can be found in [CONTRIBUTING.md](https://github.com/paperless-ngx/paperless-ngx/blob/main/CONTRIBUTING.md#translating-paperless-ngx).
-
-## Feature Requests
-
-Feature requests can be submitted via [GitHub Discussions](https://github.com/paperless-ngx/paperless-ngx/discussions/categories/feature-requests), you can search for existing ideas, add your own and vote for the ones you care about.
-
-## Bugs
-
-For bugs please [open an issue](https://github.com/paperless-ngx/paperless-ngx/issues) or [start a discussion](https://github.com/paperless-ngx/paperless-ngx/discussions) if you have questions.
-
-# Related Projects
-
-Please see [the wiki](https://github.com/paperless-ngx/paperless-ngx/wiki/Related-Projects) for a user-maintained list of related projects and software that is compatible with Paperless-ngx.
-
-# Important Note
-
-> Document scanners are typically used to scan sensitive documents like your social insurance number, tax records, invoices, etc. **Paperless-ngx should never be run on an untrusted host** because information is stored in clear text without encryption. No guarantees are made regarding security (but we do try!) and you use the app at your own risk.
-> **The safest way to run Paperless-ngx is on a local server in your own home with backups in place**.
+---
+*Dự án được xây dựng và đóng gói bởi Thành viên A (System Architect & Packager) – Nhóm 10 KTPM.*
