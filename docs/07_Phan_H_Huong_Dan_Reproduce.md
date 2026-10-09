@@ -13,41 +13,41 @@ Nhằm đảm bảo tính xác định (Determinism), tránh hiện tượng tr�
 
 | Thông số / Thuộc tính | Giá trị Khóa cứng (Pinned Values) | Ghi chú & Mục đích |
 | :--- | :--- | :--- |
-| **Kho mã nguồn gốc (Upstream Repo)** | `https://github.com/paperless-ngx/paperless-ngx.git` | Mã nguồn Paperless-ngx chính thức (Submodule `paperless-ngx/`). |
-| **Thư mục mã nguồn cục bộ (Local SUT)** | `./paperless-ngx/` | Thư mục chứa toàn bộ mã nguồn hạt nhân được dùng làm đối tượng kiểm thử. |
+| **Kho mã nguồn gốc (Upstream Repo)** | `https://github.com/paperless-ngx/paperless-ngx.git` | Mã nguồn Paperless-ngx chính thức (Tag `v2.12.1`). |
+| **Kho mã nguồn kiểm thử của Nhóm 10** | `https://github.com/2312709/KTPM_Nhom10_R08-K09.git` | Branch: `nhom10-qa-fuzzing` (Chứa toàn bộ mã nguồn, Docker, docs A-H, tests/fuzzing). |
 | **Thẻ phát hành cố định (Release Tag)** | `v2.12.1` | Phiên bản phát hành ổn định (Production Stable). |
-| **Mã băm Commit cố định (Commit SHA)** | `5f416a2b3478bd06569b0fa0d27cb0bb03ef0ecb` | Commit SHA của Tag `v2.12.1` (hoặc `138160cbda` tại nhánh làm việc). |
-| **Hình ảnh Docker Base** | `ghcr.io/paperless-ngx/paperless-ngx:2.12.1` | Docker image nền, kết hợp mount trực tiếp `./paperless-ngx/src`. |
-| **Kho mã nguồn kiểm thử của Nhóm** | `https://github.com/KTPM-Nhom10/paperless-ngx-fuzzing.git` | Chứa tài liệu từ Phần A đến H, bộ Harness Fuzzing, Corpus và Crashes. |
+| **Mã băm Commit cố định (Commit SHA)** | `5f416a2b3478bd06569b0fa0d27cb0bb03ef0ecb` | Commit SHA của Tag `v2.12.1` upstream. |
+| **Hình ảnh Docker Base** | `ghcr.io/paperless-ngx/paperless-ngx:2.12.1` | Docker image nền, kết hợp mount trực tiếp `./src`. |
 | **Môi trường Python & Thư viện Fuzzing** | `Python 3.11+`, `atheris==2.3.0`, `pikepdf==8.15.1`, `pillow==10.3.0` | Khóa môi trường thực thi bộ Fuzz Target. |
 
 ---
 
 ## 2. Quy trình Dành cho Giảng viên / Đánh giá viên Tái Lập (Reproduce) trên Máy Mới
 
-Tài liệu này được thiết kế để bất kỳ ai (Giảng viên, Đánh giá viên hoặc thành viên nhóm khác) có thể tái lập lại 100% môi trường và kiểm chứng kết quả từ một máy tính hoàn toàn mới (Clean Machine) chỉ trong 3 bước tiêu chuẩn:
+Tài liệu này được thiết kế để bất kỳ ai (Giảng viên, Đánh giá viên hoặc thành viên nhóm khác) có thể tái lập lại 100% môi trường và kiểm chứng kết quả từ một máy tính hoàn toàn mới (Clean Machine) chỉ trong các bước tiêu chuẩn:
 
 ```mermaid
 graph TD
-    Step1["1. Chuẩn bị Máy sạch<br/>(Git, Docker Engine, Compose)"] --> Step2["2. Clone Repository Kiểm thử & Submodule<br/>git clone --recurse-submodules ..."]
-    Step2 --> Step3["3. Khởi chạy Hệ thống Mount Mã nguồn Gốc<br/>docker compose up -d"]
+    Step1["1. Chuẩn bị Máy sạch<br/>(Git, Docker Engine, Compose)"] --> Step2["2. Clone Repository Kiểm thử<br/>git clone -b nhom10-qa-fuzzing ..."]
+    Step2 --> Step3["3. Khởi chạy Hệ thống Container<br/>docker compose up -d"]
     Step3 --> Step4["4. Kiểm tra Trạng thái<br/>docker compose ps"]
     Step4 --> Step5["5. Tái hiện Kiểm thử Fuzzing<br/>Chạy Fuzz Target với Minimized Inputs"]
     Step5 --> Step6["6. Đối chiếu Kết quả Log & Crash<br/>với Báo cáo Phần G"]
 ```
 
-### Bước 1: Clone Kho Mã Nguồn Kiểm thử Kèm Mã Nguồn Gốc `paperless-ngx/`
+### Bước 1: Clone Kho Mã Nguồn Kiểm thử của Nhóm 10
 Trên máy sạch (đã cài Git và Docker Desktop/Docker Engine), mở Terminal và thực hiện:
 
 ```bash
-# Clone repository của nhóm kèm toàn bộ mã nguồn gốc paperless-ngx
-git clone --recurse-submodules https://github.com/KTPM-Nhom10/paperless-ngx-fuzzing.git
+# Clone repository của nhóm tại nhánh kiểm thử chính thức
+git clone -b nhom10-qa-fuzzing https://github.com/2312709/KTPM_Nhom10_R08-K09.git paperless-ngx-fuzzing
 
 # Di chuyển vào thư mục dự án
 cd paperless-ngx-fuzzing
 
-# Xác nhận thư mục mã nguồn gốc paperless-ngx/ đã hiện diện đầy đủ
-ls -la paperless-ngx/src
+# Xác nhận mã nguồn hạt nhân và tài liệu đã hiện diện đầy đủ
+ls -la src/
+ls -la docs/
 ```
 
 ### Bước 2: Thiết lập File Môi trường và Khởi động Container Stack
