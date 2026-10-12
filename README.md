@@ -87,7 +87,7 @@ docker compose exec webserver python3 manage.py createsuperuser
 
 ```bash
 # Chạy Fuzz Harness kiểm tra với bộ Seed Corpus
-docker compose exec webserver python3 /usr/src/paperless/tests/fuzzing/fuzz_parser.py /usr/src/paperless/tests/fuzzing/corpus/
+docker exec -it -e PYTHONPATH=/usr/src/paperless/src -e PAPERLESS_SECRET_KEY=dev_secret_key_for_testing_nhom10 paperless_fuzz_runner python3 /usr/src/paperless/tests/fuzzing/fuzz_parser.py /usr/src/paperless/tests/fuzzing/corpus/
 
 # Tái hiện lỗi sập cụ thể với tệp gây lỗi tối giản (Minimized Crash Input)
 docker compose exec webserver python3 /usr/src/paperless/tests/fuzzing/fuzz_parser.py /usr/src/paperless/tests/fuzzing/minimized_inputs/crash_sample_01.bin
