@@ -22,14 +22,18 @@ services:
       - paperless_net
 
   webserver:
-    image: ghcr.io/paperless-ngx/paperless-ngx:${PAPERLESS_VERSION:-2.12.1}
+    build:
+      context: .
+      dockerfile: Dockerfile.fuzz
+    image: paperless-ngx-fuzzing:2.12.1
     container_name: paperless_webserver
     restart: unless-stopped
+    command: sleep infinity
     depends_on:
       - db
       - broker
     ports:
-      - "8000:8000"
+      - "8080:8000"
     environment:
       PAPERLESS_REDIS: redis://broker:6379
       PAPERLESS_DBHOST: db

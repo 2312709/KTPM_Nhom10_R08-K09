@@ -1,0 +1,4 @@
+FROM ghcr.io/paperless-ngx/paperless-ngx:2.12.1
+
+# Cài đặt bổ sung các thư viện phụ thuộc cho Fuzzing
+RUN pip install --no-cache-dir drf-spectacular atheris==2.3.0

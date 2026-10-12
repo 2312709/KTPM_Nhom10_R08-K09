@@ -15,7 +15,10 @@ except Exception:
 
 # Import TextDocumentParser và ParseError theo đúng yêu cầu
 from paperless.parsers.text import TextDocumentParser
-from paperless.parsers import ParseError
+try:
+    from documents.parsers import ParseError
+except ImportError:
+    from paperless.parsers import ParseError
 
 def TestOneInput(data: bytes):
     """
@@ -29,7 +32,7 @@ def TestOneInput(data: bytes):
     # Sử dụng tempfile để tạo file tạm trên đĩa
     # delete=False để đảm bảo ta có thể truyền Path chính xác vào parser
     fd, temp_path = tempfile.mkstemp(suffix=".txt")
-    
+
     try:
         # Ghi dữ liệu fuzz (bytes) ra file
         os.write(fd, data)
@@ -43,10 +46,10 @@ def TestOneInput(data: bytes):
                 mime_type="text/plain",
                 produce_archive=False
             )
-            
+
             # Fuzz thêm các logic trích xuất text
             parser.get_text()
-            
+
             # Fuzz logic tạo thumbnail
             parser.get_thumbnail(
                 document_path=Path(temp_path),
@@ -57,11 +60,11 @@ def TestOneInput(data: bytes):
         # Đây là các lỗi xử lý file không hợp lệ (Expected Exceptions).
         # Catch và return sớm để fuzzer tiếp tục sinh test case mới.
         pass
-    
+
     # KHÔNG CATCH các Unhandled Exception/Crash nghiêm trọng:
     # MemoryError, RecursionError, IndexError, AttributeError, ZeroDivisionError...
     # Để Atheris ghi nhận và báo cáo lỗi (Crash report).
-    
+
     finally:
         # Bắt buộc xóa file tạm để không gây tràn ổ đĩa khi fuzzing liên tục
         if os.path.exists(temp_path):
@@ -71,9 +74,9 @@ def TestOneInput(data: bytes):
 if __name__ == "__main__":
     # Instrument tất cả các thư viện và module đã import để đo lường coverage
     atheris.instrument_all()
-    
+
     # Cấu hình Atheris Fuzzer với hàm entrypoint TestOneInput
     atheris.Setup(sys.argv, TestOneInput)
-    
+
     # Khởi chạy quá trình Fuzzing
     atheris.Fuzz()
