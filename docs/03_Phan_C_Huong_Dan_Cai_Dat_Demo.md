@@ -131,13 +131,11 @@ PAPERLESS_URL=http://localhost:8000
 PAPERLESS_VERSION=2.12.1
 
 ### Bước 2: Khởi chạy Cụm Dịch vụ
-Tái khởi động cụm container để hệ thống tự động tải gói OCR Tiếng Việt (vie):
-PowerShell
+```bash
+#Tái khởi động cụm container để hệ thống tự động tải gói OCR Tiếng Việt (vie):
 docker compose down
 docker compose up -d
-Kiểm tra trạng thái các dịch vụ:
-
-```bash
+#Kiểm tra trạng thái các dịch vụ:
 docker compose ps
 ```
 
@@ -161,17 +159,7 @@ docker compose exec -e DJANGO_SUPERUSER_PASSWORD=admin123456 webserver python3 m
 Để hỗ trợ đội ngũ QA thử nghiệm tính năng phân loại và gán nhãn, Thành viên A đã xây dựng script tự động tạo Seed Data:
 
 ```bash
-docker compose exec webserver python3 manage.py shell -c "
-from documents.models import Tag, Correspondent, DocumentType
-Tag.objects.get_or_create(name='HoaDon', color='#e02424')
-Tag.objects.get_or_create(name='HopDong', color='#1c64f2')
-Tag.objects.get_or_create(name='QuanTrong', color='#e3a008')
-Correspondent.objects.get_or_create(name='DienLucVN')
-Correspondent.objects.get_or_create(name='CongTyABC')
-DocumentType.objects.get_or_create(name='ChungTuThue')
-DocumentType.objects.get_or_create(name='BienBanBanGiao')
-print('=== SEED DATA KHOI TAO THANH CONG ===')
-"
+docker compose exec webserver python3 manage.py shell -c "from documents.models import Tag, Correspondent, DocumentType; Tag.objects.get_or_create(name='HoaDon', color='#e02424'); Tag.objects.get_or_create(name='HopDong', color='#1c64f2'); Tag.objects.get_or_create(name='QuanTrong', color='#e3a008'); Correspondent.objects.get_or_create(name='DienLucVN'); Correspondent.objects.get_or_create(name='CongTyABC'); DocumentType.objects.get_or_create(name='ChungTuThue'); DocumentType.objects.get_or_create(name='BienBanBanGiao'); print('=== SEED DATA KHOI TAO THANH CONG ===')"
 ```
 
 ---
