@@ -127,6 +127,7 @@ Tại máy cá nhân, đứng ở thư mục gốc của dự án kiểm thử:
 # (Nếu clone mới repo kiểm thử nhóm: git submodule update --init --recursive)
 ls -la paperless-ngx/src
 
+<<<<<<< HEAD
 # 2. Tạo các thư mục ánh xạ volume runtime
 mkdir -p data media consume export tests/fuzzing/corpus tests/fuzzing/crashes tests/fuzzing/minimized_inputs
 
@@ -146,6 +147,14 @@ docker compose up -d
 
 *Kiểm tra trạng thái tiến trình:*
 ```bash
+=======
+### Bước 2: Khởi chạy Cụm Dịch vụ
+```bash
+#Tái khởi động cụm container để hệ thống tự động tải gói OCR Tiếng Việt (vie):
+docker compose down
+docker compose up -d
+#Kiểm tra trạng thái các dịch vụ:
+>>>>>>> 713f6390e (update README_NHOM10 và 03_PhanC)
 docker compose ps
 ```
 *Kết quả đầu ra kỳ vọng (Tất cả container đều Up):*
@@ -173,17 +182,7 @@ docker compose exec webserver python3 manage.py set_password admin admin123456
 Để hỗ trợ đội ngũ QA thử nghiệm tính năng phân loại và gán nhãn, Thành viên A đã xây dựng script tự động tạo Seed Data:
 
 ```bash
-docker compose exec webserver python3 manage.py shell -c "
-from documents.models import Tag, Correspondent, DocumentType
-Tag.objects.get_or_create(name='HoaDon', color='#e02424')
-Tag.objects.get_or_create(name='HopDong', color='#1c64f2')
-Tag.objects.get_or_create(name='QuanTrong', color='#e3a008')
-Correspondent.objects.get_or_create(name='DienLucVN')
-Correspondent.objects.get_or_create(name='CongTyABC')
-DocumentType.objects.get_or_create(name='ChungTuThue')
-DocumentType.objects.get_or_create(name='BienBanBanGiao')
-print('=== SEED DATA KHOI TAO THANH CONG ===')
-"
+docker compose exec webserver python3 manage.py shell -c "from documents.models import Tag, Correspondent, DocumentType; Tag.objects.get_or_create(name='HoaDon', color='#e02424'); Tag.objects.get_or_create(name='HopDong', color='#1c64f2'); Tag.objects.get_or_create(name='QuanTrong', color='#e3a008'); Correspondent.objects.get_or_create(name='DienLucVN'); Correspondent.objects.get_or_create(name='CongTyABC'); DocumentType.objects.get_or_create(name='ChungTuThue'); DocumentType.objects.get_or_create(name='BienBanBanGiao'); print('=== SEED DATA KHOI TAO THANH CONG ===')"
 ```
 
 ---

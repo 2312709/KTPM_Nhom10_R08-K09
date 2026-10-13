@@ -67,26 +67,14 @@ paperless-ngx/                              ← Thư mục gốc dự án (Root 
 # Yêu cầu: Git, Docker Engine 24.0+, Docker Compose v2.20+
 
 # Clone repo (nếu chưa có)
-git clone https://github.com/KTPM-Nhom10/paperless-ngx-fuzzing.git
-cd paperless-ngx-fuzzing/paperless-ngx
+git clone https://github.com/2312709/KTPM_Nhom10_R08-K09.git
 
-# Kiểm tra đang ở đúng nhánh
-git checkout nhom10-qa-fuzzing
-git log --oneline -3
 ```
 
 ### Bước 2: Thiết lập môi trường và khởi chạy
 ```bash
-# Tạo file .env từ mẫu (nếu chưa có)
-cp .env.example .env
-
-# Tạo thư mục dữ liệu runtime cần thiết
-mkdir -p data media consume export
-
-# Phân quyền (Linux/macOS)
-chmod -R 777 data media consume export
-
-# Khởi động toàn bộ stack Docker
+#Tái khởi động cụm container để hệ thống tự động tải gói OCR Tiếng Việt (vie):
+docker compose down
 docker compose up -d
 ```
 
