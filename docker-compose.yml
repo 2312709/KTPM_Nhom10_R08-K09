@@ -28,7 +28,7 @@ services:
     image: paperless-ngx-fuzzing:2.12.1
     container_name: paperless_webserver
     restart: unless-stopped
-    command: sleep infinity
+    #command: sleep infinity
     depends_on:
       - db
       - broker
@@ -41,7 +41,7 @@ services:
       PAPERLESS_DBNAME: ${POSTGRES_DB:-paperless}
       PAPERLESS_DBUSER: ${POSTGRES_USER:-paperless}
       PAPERLESS_DBPASS: ${POSTGRES_PASSWORD:-paperless_password}
-      PAPERLESS_OCR_LANGUAGE: eng+vie
+      PAPERLESS_OCR_LANGUAGE: eng
       PAPERLESS_SECRET_KEY: ${PAPERLESS_SECRET_KEY:-dev_secret_key_for_testing_nhom10}
       PAPERLESS_TIME_ZONE: Asia/Ho_Chi_Minh
       PAPERLESS_URL: http://localhost:8000
@@ -58,7 +58,7 @@ services:
       - ./export:/usr/src/paperless/export
       # ÁNH XẠ TRỰC TIẾP MÃ NGUỒN TỪ FOLDER NỘI BỘ paperless-ngx/src
       # Giúp mọi can thiệp kiểm thử, instrumentation và sửa mã nguồn có hiệu lực tức thì
-      - ./src:/usr/src/paperless/src
+      #- ./src:/usr/src/paperless/src
       # Gắn thư mục kiểm thử tự động của nhóm vào container
       - ./tests:/usr/src/paperless/tests
     networks:
