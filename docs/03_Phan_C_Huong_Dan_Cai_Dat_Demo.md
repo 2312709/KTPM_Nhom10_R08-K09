@@ -120,6 +120,7 @@ volumes:
 ## 3. Quy trình Từng bước Dựng Môi trường & Khởi tạo Dữ liệu (Step-by-Step Installation)
 
 ### Bước 1: Chuẩn bị Mã nguồn Gốc `paperless-ngx/` và Cấu hình Môi trường
+<<<<<<< HEAD
 Tại máy cá nhân, đứng ở thư mục gốc của dự án kiểm thử:
 
 ```bash
@@ -140,9 +141,24 @@ chmod -R 777 data media consume export
 
 ### Bước 2: Kéo Image và Khởi động Toàn bộ Container Stack
 Chạy lệnh Docker Compose để tải hình ảnh đóng gói và kích hoạt các dịch vụ ở chế độ chạy ngầm (`detached mode`):
+=======
+Tạo và kiểm tra tệp `docker-compose.env` đảm bảo cấu hình OCR và phiên bản được khai báo chính xác:
+>>>>>>> 751a578ef (Merge branch 'main' of https://github.com/2312709/KTPM_Nhom10_R08-K09)
 
+```env
+PAPERLESS_TIMEZONE=Asia/Ho_Chi_Minh
+PAPERLESS_OCR_LANGUAGE=eng
+PAPERLESS_OCR_LANGUAGES=vie
+PAPERLESS_SECRET_KEY=paperless-secret-key-change-this-123456
+PAPERLESS_URL=http://localhost:8000
+PAPERLESS_VERSION=2.12.1
+
+### Bước 2: Khởi chạy Cụm Dịch vụ
 ```bash
+#Tái khởi động cụm container để hệ thống tự động tải gói OCR Tiếng Việt (vie):
+docker compose down
 docker compose up -d
+<<<<<<< HEAD
 ```
 
 *Kiểm tra trạng thái tiến trình:*
@@ -155,8 +171,12 @@ docker compose down
 docker compose up -d
 #Kiểm tra trạng thái các dịch vụ:
 >>>>>>> 713f6390e (update README_NHOM10 và 03_PhanC)
+=======
+#Kiểm tra trạng thái các dịch vụ:
+>>>>>>> 751a578ef (Merge branch 'main' of https://github.com/2312709/KTPM_Nhom10_R08-K09)
 docker compose ps
 ```
+
 *Kết quả đầu ra kỳ vọng (Tất cả container đều Up):*
 ```text
 NAME                  IMAGE                                           COMMAND                  SERVICE     CREATED         STATUS         PORTS
@@ -169,14 +189,9 @@ paperless_webserver   ghcr.io/paperless-ngx/paperless-ngx:2.12.1     "/init"    
 Chạy lệnh tạo tài khoản Admin thông qua công cụ `manage.py` bên trong container `webserver`:
 
 ```bash
-docker compose exec webserver python3 manage.py createsuperuser \
-  --username admin \
-  --email admin@paperless.local \
-  --noinput
-
-# Đặt mật khẩu an toàn cho tài khoản admin
-docker compose exec webserver python3 manage.py set_password admin admin123456
+docker compose exec -e DJANGO_SUPERUSER_PASSWORD=admin123456 webserver python3 manage.py createsuperuser --username admin --email admin@paperless.local --noinput
 ```
+
 
 ### Bước 4: Khởi tạo Dữ liệu Mẫu (Seed Data) cho Môi trường Test
 Để hỗ trợ đội ngũ QA thử nghiệm tính năng phân loại và gán nhãn, Thành viên A đã xây dựng script tự động tạo Seed Data:
