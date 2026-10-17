@@ -29,24 +29,24 @@
 paperless-ngx/                              ← Thư mục gốc dự án (Root SUT)
 │
 ├── docs/                                   ← Báo cáo chuyên môn (Phần A → H)
-│   ├── 01_Phan_A_Tong_Quan_He_Thong.md    ← [Thành viên A] Tổng quan, V-Model, Use Cases
+│   ├── 01_Phan_A_Tong_Quan_He_Thong.md    ← [Thành viên A] Tổng quan, V-Model, Use Cases & Ảnh nghiệp vụ
 │   ├── 02_Phan_B_Kien_Truc_He_Thong.md    ← [Thành viên A] Kiến trúc, CFG, McCabe, Data Flow
-│   ├── 03_Phan_C_Huong_Dan_Cai_Dat_Demo.md ← [Thành viên A] Cài đặt, Demo, 4 loại kiểm thử
-│   ├── 07_Phan_H_Huong_Dan_Reproduce.md   ← [Thành viên A] Tái lập & Hồi quy
-│   ├── Dan_Y_Slide_Thuyet_Trinh.md        ← [Thành viên A] Khung dàn ý 15 slide thuyết trình
-│   ├── Khung_Bao_Cao_Tong_Ket_Master.md   ← [Thành viên A] Khung cấu trúc Báo cáo Master
+│   ├── 03_Phan_C_Huong_Dan_Cai_Dat_Demo.md ← [Thành viên A] Cài đặt, Demo, 4 loại kiểm thử & Ảnh minh chứng
+│   ├── 07_Phan_H_Huong_Dan_Reproduce.md   ← [Thành viên A - Sprint 2] Hướng dẫn Tái lập Môi trường, Truy vết & Hồi quy
+│   ├── Dan_Y_Slide_Thuyet_Trinh.md        ← [Thành viên A - Sprint 2] Khung dàn ý 15 slide thuyết trình
+│   ├── Khung_Bao_Cao_Tong_Ket_Master.md   ← [Thành viên A - Sprint 2] Khung cấu trúc Báo cáo Master
 │   │
-│   ├── 04_Phan_D_Ly_Thuyet_Fuzzing_Scope.md ← [Thành viên D sẽ tạo và thực hiện]
-│   ├── 05_Phan_E_Thiet_Ke_Fuzz_Target_Corpus.md ← [Thành viên C sẽ tạo và thực hiện]
-│   └── 06_Phan_G_Ket_Qua_Metrics_Crash_RCA.md ← [Thành viên D & B sẽ tạo và thực hiện]
+│   ├── 04_Phan_D_Ly_Thuyet_Fuzzing_Scope.md ← [Thành viên D] Cơ sở lý thuyết Fuzzing & Scope
+│   ├── 05_Phan_E_Thiet_Ke_Fuzz_Target_Corpus.md ← [Thành viên C] Thiết kế Test Model & Seed Corpus
+│   └── 06_Phan_G_Ket_Qua_Metrics_Crash_RCA.md ← [Thành viên D & B - Sprint 2] Kết quả Fuzzing & RCA
 │
 ├── tests/
 │   └── fuzzing/                            ← Mã kiểm thử Fuzzing tự động
-│       ├── fuzz_parser.py                  ← [Thành viên B sẽ lập trình]
-│       ├── README.md                       ← [Thành viên B sẽ viết (Phần F)]
-│       ├── corpus/                         ← [Thành viên C sẽ thu thập Seed Corpus]
-│       ├── crashes/                        ← [Thành viên B & C sẽ thu thập khi chạy Fuzzing]
-│       └── minimized_inputs/               ← [Thành viên C sẽ rút gọn Minimized Inputs]
+│       ├── fuzz_parser.py                  ← [Thành viên B] Fuzz Target Script
+│       ├── README.md                       ← [Thành viên B] Hướng dẫn chạy Fuzzing (Phần F)
+│       ├── corpus/                         ← [Thành viên C] Seed Corpus ban đầu (PDF, PNG...)
+│       ├── crashes/                        ← [Sprint 2] Thư mục thu hoạch crash
+│       └── minimized_inputs/               ← [Sprint 2] Tệp gây crash rút gọn (crash_sample_01.bin)
 │
 ├── src/                                    ← Mã nguồn Django backend (SUT)
 ├── src-ui/                                 ← Mã nguồn Angular frontend

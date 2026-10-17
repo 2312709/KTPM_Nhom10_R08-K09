@@ -32,10 +32,10 @@
 
 ### Slide 5: Triển khai Môi trường & Demo Nghiệp vụ (Deployment & Baseline Demo)
 - Triển khai toàn bộ hệ thống bằng Docker Compose với Pinned Version (v2.12.1).
-- Minh chứng 3 luồng nghiệp vụ thành công trên môi trường thực tế:
-  1. Đăng nhập & Tạo người dùng Quản trị.
-  2. Upload & OCR nhận diện tài liệu thành công.
-  3. Tìm kiếm toàn văn (Full-Text Search) qua Whoosh.
+- Minh chứng 3 luồng nghiệp vụ thành công trên môi trường thực tế (kèm ảnh chụp giao diện):
+  1. Đăng nhập & Tạo người dùng Quản trị (Dashboard: `docs/assets/screenshots/dashboard.png`).
+  2. Upload & OCR nhận diện tài liệu thành công (Quản lý tài liệu: `docs/assets/screenshots/documents-table.png`).
+  3. Tìm kiếm toàn văn (Full-Text Search) qua Whoosh (Kết quả tìm kiếm: `docs/assets/screenshots/search-results.png`).
 
 ### Slide 6: Cơ sở Lý thuyết Coverage-Guided Fuzzing & Atheris
 - Định nghĩa Fuzz Testing và cơ chế Coverage-Guided Fuzzing (dẫn đường bởi độ bao phủ nhánh).
