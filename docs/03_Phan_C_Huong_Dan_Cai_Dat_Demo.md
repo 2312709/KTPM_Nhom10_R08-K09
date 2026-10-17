@@ -217,6 +217,9 @@ docker compose exec webserver python3 manage.py shell -c "from documents.models 
 [2026-10-09 17:15:22,310] [INFO] [gunicorn.access] 127.0.0.1 - - "GET /api/documents/?truncate_content=true HTTP/1.1" 200 1250 "http://localhost:8000/dashboard"
 ```
 - **Xác nhận kết quả:** Giao diện Angular SPA tải đầy đủ, các widget thống kê tài liệu, tag, correspondent hiển thị chính xác.
+- **Hình ảnh minh chứng thực tế (Dashboard UI sau khi đăng nhập thành công):**
+
+  ![Giao diện Dashboard Quản lý sau khi Đăng nhập Thành công](assets/screenshots/dashboard.png)
 
 ---
 
@@ -241,6 +244,11 @@ docker compose exec webserver python3 manage.py shell -c "from documents.models 
 [2026-10-09 17:16:04,635] [INFO] [paperless.consumer] Deleting consumed file: /usr/src/paperless/consume/test_invoice_dlu.pdf
 ```
 - **Xác nhận kết quả:** File trong thư mục `consume/` đã được tự động dọn sạch; tài liệu mới xuất hiện trên Dashboard với tiêu đề tự động nhận diện và hình ảnh Thumbnail hiển thị rõ nét.
+- **Hình ảnh minh chứng thực tế (Tài liệu tiêu thụ và bóc tách OCR thành công):**
+
+  ![Danh sách Tài liệu đã qua Pipeline Ingestion & OCR](assets/screenshots/documents-table.png)
+
+  ![Chi tiết Tài liệu và Siêu dữ liệu bóc tách được](assets/screenshots/editing.png)
 
 ---
 
@@ -275,6 +283,11 @@ docker compose exec webserver python3 manage.py shell -c "from documents.models 
 }
 ```
 - **Xác nhận kết quả:** Hệ thống trả về chính xác tài liệu ID #1 với mã phản hồi HTTP `200 OK`, chứng minh bộ lập chỉ mục tìm kiếm Whoosh và cơ sở dữ liệu đã đồng bộ hoàn hảo.
+- **Hình ảnh minh chứng thực tế (Tìm kiếm toàn văn trúng khớp từ khóa nội dung):**
+
+  ![Giao diện Tìm kiếm Toàn văn Trúng khớp Nội dung](assets/screenshots/search-results.png)
+
+  ![Xem trước Kết quả Tìm kiếm](assets/screenshots/search-preview.png)
 
 ---
 

@@ -187,6 +187,30 @@ flowchart TD
     classDef actor fill:#f9f0ff,stroke:#6b21a8,stroke-width:2px;
 ```
 
+### 3.4. Hình ảnh Minh họa Giao diện các Nghiệp vụ Cốt lõi
+
+Nhằm cung cấp góc nhìn trực quan phục vụ công tác kiểm thử hộp đen và kiểm thử giao diện người dùng, các hình ảnh nghiệp vụ cốt lõi của Paperless-ngx được tổng hợp dưới đây:
+
+#### 1. Giao diện Đăng nhập & Bảng Điều khiển (Dashboard - UC01)
+Nơi hiển thị tổng quan số lượng tài liệu, hàng đợi tác vụ nền, và các lối tắt nhanh tới nhãn, người gửi:
+![Giao diện Dashboard Quản trị](assets/screenshots/dashboard.png)
+
+#### 2. Giao diện Quản lý & Xem trước Danh sách Tài liệu (UC02, UC04, UC08)
+Danh sách tài liệu đã qua pipeline nạp và trích xuất OCR, hỗ trợ các chế độ hiển thị bảng và thẻ xem trước thumbnail:
+![Quản lý Danh sách Tài liệu](assets/screenshots/documents-table.png)
+
+#### 3. Giao diện Chỉnh sửa Siêu dữ liệu & Chi tiết Nội dung OCR (UC07)
+Màn hình cho phép kiểm tra nội dung văn bản trích xuất được từ OCR, gán thẻ (Tags), phân loại loại tài liệu và người gửi:
+![Chỉnh sửa Tài liệu và Nội dung OCR](assets/screenshots/editing.png)
+
+#### 4. Giao diện Tìm kiếm Toàn văn (Full-Text Search - UC06)
+Hỗ trợ tìm kiếm theo từ khóa nằm sâu trong tệp PDF/ảnh, hiển thị đoạn trích dẫn (highlighted snippets) tương ứng:
+![Giao diện Tìm kiếm Toàn văn](assets/screenshots/search-results.png)
+
+#### 5. Giao diện Tự động hóa Quy trình Nghiệp vụ (Workflows - UC09)
+Thiết lập quy trình kích hoạt tự động theo điều kiện (Trigger - Action) khi có tài liệu mới được tiếp nhận:
+![Cấu hình Quy trình Nghiệp vụ Tự động](assets/screenshots/workflow.png)
+
 ---
 
 ## 4. Cấu trúc Thư mục Mã nguồn Gốc `paperless-ngx/` & Bản đồ Module
