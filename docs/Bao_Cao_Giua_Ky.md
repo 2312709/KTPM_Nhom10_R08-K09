@@ -165,9 +165,9 @@ Các vị trí chính trong repository:
 
 ### 6.1. Mục tiêu và cơ sở lựa chọn
 
-Fuzz testing tự động cung cấp cho chương trình nhiều biến thể đầu vào, bao gồm dữ liệu bất thường hoặc không hợp lệ, nhằm quan sát crash, lỗi xử lý, treo hoặc bất thường tài nguyên. Paperless-ngx tiếp nhận tài liệu từ nhiều nguồn; kiểm thử parser là cách tập trung vào ranh giới xử lý đầu vào mà không cần fuzz toàn bộ hệ thống phân tán.
+Fuzz testing tự động cung cấp cho chương trình nhiều biến thể đầu vào, bao gồm dữ liệu bất thường hoặc không hợp lệ, nhằm quan sát crash, lỗi xử lý, treo hoặc bất thường tài nguyên. Paperless-ngx tiếp nhận tài liệu từ nhiều nguồn; kiểm thử parser là cách tập trung vào ranh giới xử lý đầu vào mà không cần fuzz toàn bộ hệ thống phân tán. Cách làm này bổ sung cho unit test với các ví dụ cố định, không thay thế kiểm thử chức năng hay kiểm thử toàn luồng.
 
-Nhóm chọn Atheris, một coverage-guided fuzzer cho Python dựa trên libFuzzer. Fuzzer biến đổi dữ liệu seed và dùng phản hồi độ phủ để định hướng việc khám phá đường thực thi. Cơ sở lý thuyết và giới hạn kỹ thuật được trình bày trong [Phần D](./04_Phan_D_Ly_Thuyet_Fuzzing_Scope.md).
+Nhóm chọn Atheris, một grey-box, coverage-guided fuzzer cho Python dựa trên libFuzzer. Lựa chọn này phù hợp với target Python hiện có: harness gọi `atheris.instrument_all()`, đăng ký `TestOneInput` bằng `atheris.Setup(...)`, rồi chạy `atheris.Fuzz()`. Bằng chứng trong mã harness cho thấy mỗi payload được đưa qua `TextDocumentParser` và các thao tác `parse()`, `get_text()` cùng `get_thumbnail()`; phản hồi độ phủ định hướng fuzzer khám phá các đường thực thi. Lỗi đầu vào dự kiến được xử lý riêng, còn lỗi ngoài danh sách này không bị nuốt để có thể được ghi nhận và tái hiện. Đây là bằng chứng về cách triển khai và phạm vi kiểm thử, không phải kết quả cho thấy đã phát hiện lỗi hay đạt độ phủ cụ thể. Cơ sở lý thuyết và giới hạn kỹ thuật được trình bày trong [Phần D](./04_Phan_D_Ly_Thuyet_Fuzzing_Scope.md).
 
 ### 6.2. Phạm vi kiểm thử
 
@@ -175,12 +175,13 @@ Nhóm chọn Atheris, một coverage-guided fuzzer cho Python dựa trên libFuz
 | --- | --- |
 | Đối tượng kiểm thử | `TextDocumentParser` tại `src/paperless/parsers/text.py`. |
 | Harness | `tests/fuzzing/fuzz_parser.py`. |
-| Input | `bytes` do Atheris cung cấp; harness ghi payload khác rỗng vào tệp tạm `.txt`. |
+| Input mỗi lần gọi | Một tham số `data: bytes` do Atheris cung cấp; harness ghi payload khác rỗng vào tệp tạm `.txt`. Đầu vào rỗng bị bỏ qua. |
+| Số lượt và số input khác nhau | `-runs=N` giới hạn số lần thực thi target, không phải số input duy nhất. Lệnh chiến dịch dự kiến ở mục 6.6 hiện giới hạn bằng `-max_total_time=1800` giây; số lượt thực tế sẽ lấy từ log Atheris sau khi chạy. Chưa có số liệu chạy thực tế tại mốc này. |
 | MIME | Cố định `text/plain`. |
 | Các lời gọi được fuzz | `parse()`, `get_text()` và `get_thumbnail()`. |
 | Trong phạm vi | Đọc/giải mã văn bản; byte bất thường; tạo thumbnail; ngoại lệ và dọn dẹp tài nguyên tạm. |
 | Ngoài phạm vi | PDF/image parser, OCR, API, Celery end-to-end, cơ sở dữ liệu và fuzz toàn hệ thống. |
-| Độ dài đầu vào dự kiến | Tối đa 30 KiB (`-max_len=30720`) cho chiến dịch được mô tả trong Phần E. |
+| Độ dài đầu vào dự kiến | Tối đa 30 KiB (`-max_len=30720`) cho chiến dịch được mô tả trong Phần E; đây là giới hạn cấu hình dự kiến, không phải kết quả đo. |
 
 Corpus có seed với phần mở rộng PDF/PNG; tuy nhiên harness dùng cùng MIME `text/plain`, nên nội dung các seed này chỉ là chuỗi byte đầu vào của parser văn bản. Chúng không chứng minh PDF parser, image parser hoặc OCR đã được fuzz.
 
@@ -202,7 +203,14 @@ Corpus có seed với phần mở rộng PDF/PNG; tuy nhiên harness dùng cùng
 | Diễn giải quá mức kết quả không crash | Giới hạn kết luận vào target, corpus, cấu hình và thời lượng đã chạy; không xem đó là chứng minh không có lỗi. |
 | Nhầm seed PDF/PNG thành kiểm thử parser tương ứng | Ghi rõ MIME thực tế là `text/plain`; không tuyên bố đã kiểm thử PDF/image/OCR. |
 
-### 6.5. Quy trình thực thi dự kiến
+### 6.5. Ưu điểm và hạn chế của kỹ thuật
+
+| Khía cạnh | Đánh giá |
+| --- | --- |
+| Ưu điểm | Tự động tạo/đột biến nhiều dữ liệu biên khó liệt kê thủ công; phản hồi độ phủ ưu tiên nhánh mới; lỗi có thể được lưu thành artifact, thu nhỏ và tái hiện; tập trung vào parser giúp giới hạn phạm vi và tài nguyên so với fuzz toàn hệ thống. |
+| Hạn chế | Tốn CPU, bộ nhớ, thời gian và dung lượng cho corpus/artifact; cần giới hạn lượt chạy, độ dài đầu vào và số worker; phụ thuộc môi trường, phiên bản và seed; không đảm bảo bao phủ hết đầu vào/nhánh hoặc tìm thấy lỗi. Một chiến dịch không crash không chứng minh phần mềm không có lỗi. |
+
+### 6.6. Quy trình thực thi dự kiến
 
 Sau khi xác nhận container hoạt động, chạy chiến dịch có giới hạn theo lệnh:
 
@@ -215,7 +223,7 @@ docker compose exec webserver python3 /usr/src/paperless/tests/fuzzing/fuzz_pars
 
 Ghi nhận commit, ngày/giờ, lệnh đầy đủ, tham số, số lượt chạy/coverage mà Atheris báo cáo, tài nguyên nếu có theo dõi, cùng crash hoặc timeout. Kết quả chiến dịch sẽ được tổng hợp riêng sau khi chạy; báo cáo giữa kỳ này trình bày kế hoạch chứ không tự tạo số liệu.
 
-### 6.6. Tiêu chí đánh giá
+### 6.7. Tiêu chí đánh giá
 
 | Đánh giá | Tiêu chí |
 | --- | --- |

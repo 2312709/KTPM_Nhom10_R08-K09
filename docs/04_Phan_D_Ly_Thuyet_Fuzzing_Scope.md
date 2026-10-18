@@ -19,7 +19,54 @@ Paperless-ngx tiếp nhận và xử lý tài liệu từ nhiều nguồn; dữ 
 
 Target được chọn là `TextDocumentParser` trong `src/paperless/parsers/text.py`, phù hợp với triển khai hiện có tại `tests/fuzzing/fuzz_parser.py`. Harness ghi bytes vào tệp tạm, gọi `parse()`, `get_text()` và `get_thumbnail()` với MIME `text/plain`; engine Atheris cung cấp vòng lặp fuzz. Đây là phép thử độ bền của parser, không đại diện cho kiểm thử đầy đủ khả năng bảo mật hay độ tin cậy của toàn bộ Paperless-ngx.
 
-## 3. Phạm vi kiểm thử
+## 3. Chức năng kiểm thử, số lượng đầu vào và lý do chọn kỹ thuật
+
+### 3.1. Các chức năng được kiểm thử
+
+Harness `tests/fuzzing/fuzz_parser.py` ghi từng đầu vào bytes vào một tệp `.txt` tạm, rồi gọi các thao tác sau trên `TextDocumentParser`:
+
+| Thao tác | Nội dung được kiểm tra | Rủi ro fuzzing hướng tới |
+| --- | --- | --- |
+| `parse(document_path, mime_type="text/plain", produce_archive=False)` | Đọc và giải mã nội dung tệp văn bản theo đường xử lý của parser. | Byte không hợp lệ, nội dung biên hoặc bất thường làm phát sinh lỗi ngoài dự kiến khi đọc/giải mã. |
+| `get_text()` | Lấy nội dung văn bản parser đã xử lý. | Lỗi khi truy cập kết quả sau parse hoặc kết quả không đúng kiểu mong đợi. |
+| `get_thumbnail(document_path, mime_type="text/plain")` | Đọc nội dung để dựng ảnh xem trước bằng Pillow và ghi thumbnail WebP. | Lỗi khi đọc nội dung cho thumbnail, dựng ảnh, ghi ảnh hoặc xử lý trường hợp tệp lớn. |
+
+Đây là kiểm thử độ bền của ba thao tác trên với cùng một nội dung đầu vào, không phải ba đầu vào độc lập. Harness bỏ qua đầu vào rỗng, coi `ParseError`, `UnicodeDecodeError` và `ValueError` là các trường hợp đầu vào không hợp lệ đã dự kiến, đồng thời để lỗi ngoài danh sách này nổi lên để Atheris ghi nhận. Mỗi lần gọi đều tạo tệp tạm và xóa tệp trong `finally`.
+
+### 3.2. Có bao nhiêu đầu vào?
+
+- **Số tham số đầu vào của fuzz target:** 1 — `data: bytes` truyền vào `TestOneInput(data)`.
+- **Số lần thử trong một chiến dịch:** không có con số cố định; do `-runs=N` giới hạn. README fuzzing đưa `-runs=100000` làm ví dụ, không khẳng định đó là số lượt đã chạy hay số testcase khác nhau.
+- **Số đầu vào khác nhau:** không thể suy ra chỉ từ `-runs`. Fuzzer có thể tạo biến thể giống nhau hoặc lặp lại; số lượt chạy là số lần thực thi target, không phải số lượng đầu vào duy nhất.
+- **Độ dài đầu vào:** giới hạn bằng `-max_len`; chọn giới hạn phù hợp với tài nguyên và mục tiêu của chiến dịch. Bộ corpus hiện được README ghi nhận giới hạn 30 KB. Đầu vào rỗng bị harness bỏ qua.
+
+Để chạy minh họa có kiểm soát, có thể bắt đầu với `-runs=10000 -max_len=30720 -workers=1`, rồi chỉ tăng số lượt/worker khi thời gian và tài nguyên cho phép. Đây là cấu hình đề xuất để lập kế hoạch, không phải kết quả benchmark; thời gian thực tế phụ thuộc máy, dependency và corpus. Khi báo cáo kết quả, cần ghi lệnh/cấu hình thực tế, số lượt hoàn tất, thời lượng và input gây lỗi nếu có.
+
+### 3.3. Vì sao dùng fuzzing và kỹ thuật này giúp gì?
+
+Parser nhận nội dung tệp do bên ngoài cung cấp, trong khi không thể liệt kê thủ công hết tổ hợp byte, độ dài và ký tự Unicode bất thường. Coverage-guided fuzzing phù hợp để tự động sinh/đột biến nhiều biến thể, rồi ưu tiên những biến thể đưa chương trình tới nhánh thực thi mới. Cách này bổ sung cho unit test với ví dụ cố định; nó không thay thế kiểm thử chức năng hoặc kiểm thử toàn luồng.
+
+Lựa chọn grey-box, coverage-guided bằng Atheris/libFuzzer được chứng minh ở mức **phù hợp với target và có thể quan sát được trong triển khai**:
+
+1. Harness gọi `atheris.Setup(sys.argv, TestOneInput)` và `atheris.Fuzz()`, đồng thời gọi `atheris.instrument_all()` để thu thập phản hồi độ phủ.
+2. `TestOneInput` cấp dữ liệu bytes cho đúng parser văn bản được chọn và gọi tuần tự `parse()`, `get_text()` và `get_thumbnail()`. Do đó, kết luận của chiến dịch có thể truy về các thao tác cụ thể, thay vì fuzz toàn hệ thống không giới hạn.
+3. Lỗi bất ngờ không bị nuốt trong handler các lỗi đầu vào dự kiến; Atheris có thể dừng và lưu artifact để tái hiện, thu nhỏ và phân tích.
+4. Việc giới hạn `-runs`, `-max_len` và `-workers` cho phép cân bằng độ sâu khám phá với CPU, bộ nhớ, thời gian và artifact phát sinh.
+
+Các điểm trên chứng minh harness thực sự dùng cơ chế coverage-guided và nhắm tới đường xử lý đã nêu; chúng **không chứng minh** chiến dịch đã tìm thấy lỗi, đạt một độ phủ cụ thể, hay parser an toàn tuyệt đối. Muốn chứng minh kết quả thực nghiệm cần có log chiến dịch và số liệu tương ứng.
+
+### 3.4. Ưu điểm và nhược điểm
+
+| Khía cạnh | Đánh giá |
+| --- | --- |
+| Ưu điểm | Tự động tạo nhiều biến thể mà khó viết tay; hướng tìm kiếm theo độ phủ; có thể phát hiện crash/exception bất ngờ; artifact có thể được lưu, thu nhỏ và chạy tái hiện; phù hợp với parser nhận bytes từ tệp. |
+| Nhược điểm | Có thể tốn CPU, bộ nhớ, thời gian và dung lượng corpus/artifact; cần cấu hình giới hạn và môi trường ổn định; không đảm bảo bao phủ hết đầu vào/nhánh hoặc tìm được lỗi trong mọi lần chạy; kết quả có thể phụ thuộc seed, phiên bản và cấu hình. |
+| Giới hạn phạm vi | Target chỉ là parser `text/plain` và các thao tác nêu trên; không kiểm tra PDF/ảnh/OCR, API upload, hàng đợi, cơ sở dữ liệu, phân quyền hay tích hợp của toàn Paperless-ngx. |
+| Giới hạn kết luận | Không crash trong số lượt hữu hạn chỉ cho thấy chưa quan sát thấy crash với cấu hình/corpus đó; không phải bằng chứng không có lỗi hay chứng nhận an toàn bảo mật. |
+
+Vì kỹ thuật tiêu tốn tài nguyên, chiến dịch nên tăng dần: chạy thử ít lượt với một worker, xác nhận harness hoạt động và dọn tệp tạm, sau đó mới tăng `-runs` hoặc số worker nếu có ngân sách. Giới hạn kích thước đầu vào và thời gian chạy, theo dõi mức dùng tài nguyên, lưu lại cấu hình/log cần thiết và chỉ giữ artifact cần điều tra.
+
+## 4. Phạm vi kiểm thử
 
 | Trong phạm vi (In-scope) | Ngoài phạm vi (Out-of-scope) |
 | --- | --- |
@@ -29,7 +76,7 @@ Target được chọn là `TextDocumentParser` trong `src/paperless/parsers/tex
 
 Tham số chiến dịch như số lượt chạy, độ dài đầu vào tối đa, timeout và số worker phải được giới hạn, ghi nhận và tái lập theo hướng dẫn thực thi tại `tests/fuzzing/README.md`. Giới hạn `-max_len` là giới hạn chiến dịch, không phải bảo đảm parser an toàn với mọi kích thước tệp.
 
-## 4. Giả định và rủi ro
+## 5. Giả định và rủi ro
 
 - Môi trường chạy dùng phiên bản Paperless-ngx và dependency đã khóa theo tài liệu dự án; môi trường fuzz được cô lập, không dùng dữ liệu tài liệu thật hoặc bí mật.
 - Fuzzing có thể tốn CPU, bộ nhớ và dung lượng do vòng lặp dài hoặc tạo artifact. Cần giới hạn thời gian, kích thước đầu vào và tài nguyên; theo dõi tiến trình, dọn corpus/crash sau khi lưu bằng chứng cần thiết.
@@ -37,7 +84,7 @@ Tham số chiến dịch như số lượt chạy, độ dài đầu vào tối 
 - Atheris phát hiện lỗi thực thi mà target bộc lộ; một chiến dịch không crash không chứng minh không có lỗi. Rò rỉ bộ nhớ/tài nguyên cần được theo dõi riêng, không suy ra chỉ từ việc không có crash.
 - Crash có thể phụ thuộc môi trường hoặc không ổn định. Lưu input gây lỗi, lệnh và log; thu nhỏ testcase rồi tái hiện độc lập trước khi kết luận nguyên nhân.
 
-## 5. Tiêu chí đánh giá Pass/Fail
+## 6. Tiêu chí đánh giá Pass/Fail
 
 **Bất biến mong đợi (Pass):**
 
