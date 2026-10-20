@@ -41,6 +41,18 @@ services:
       PAPERLESS_DBUSER: paperless
       PAPERLESS_DBPASS: paperless_password
 
+  # DỊCH VỤ TỰ ĐỘNG NẠP DỮ LIỆU MẪU DÀNH CHO TEAM
+  seed-samples:
+    image: alpine
+    container_name: paperless-seed
+    volumes:
+      - ./src/documents/tests/samples/documents/originals:/samples:ro
+      - consume:/consume
+    # Copy file mẫu sang consume nếu chưa có, chạy 1 lần rồi dừng
+    command: sh -c "cp -n /samples/*.pdf /consume/ 2>/dev/null || true"
+    depends_on:
+      - webserver
+
 volumes:
   data:
   media:
