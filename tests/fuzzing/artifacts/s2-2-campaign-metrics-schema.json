@@ -1,0 +1,94 @@
+{
+  "schema_version": "1.0",
+  "task": "S2.2",
+  "days": "9-10",
+  "recorded_at": "2026-11-24T00:00:00+07:00",
+  "artifact_status": "CONFIGURATION_ONLY_NOT_EXECUTED",
+  "runtime_status": "PENDING_RUNTIME",
+  "purpose": "Repository-visible schema and collection contract for the planned 48-hour fuzz campaign. No Docker runtime, campaign, crash result, coverage result, or metric value is claimed by this artifact.",
+  "references": {
+    "sprint_2_planning": "tests/fuzzing/artifacts/s2-1-sprint-planning-overnight-run-2.json",
+    "harness": "tests/fuzzing/fuzz_parser.py",
+    "metrics_documentation": "docs/06_Phan_G_Ket_Qua_Metrics_Crash_RCA.md",
+    "corpus_audit": "tests/fuzzing/artifacts/s1-2-corpus-audit.json"
+  },
+  "campaign_contract": {
+    "campaign_id": "s2-2-48h-text-document-parser",
+    "target": "tests/fuzzing/fuzz_parser.py",
+    "parser_class": "TextDocumentParser",
+    "duration_seconds": 172800,
+    "duration_human": "48 hours",
+    "max_len_bytes": 30720,
+    "runtime_gate": "PENDING_RUNTIME",
+    "actual_data_policy": "Populate only from retained Docker command output and copied artifacts after the runtime gate passes."
+  },
+  "provenance_schema": {
+    "campaign_start": {"status": "PENDING_RUNTIME", "value": "NOT_OBSERVED"},
+    "campaign_end": {"status": "PENDING_RUNTIME", "value": "NOT_OBSERVED"},
+    "campaign_duration_seconds": {"status": "PENDING_RUNTIME", "value": "NOT_OBSERVED"},
+    "repository_commit": {"status": "PENDING_RUNTIME", "value": "NOT_OBSERVED"},
+    "paperless_version": {"status": "PENDING_RUNTIME", "value": "NOT_OBSERVED"},
+    "docker_image_digest": {"status": "PENDING_RUNTIME", "value": "NOT_OBSERVED"},
+    "corpus_mode": {"status": "PENDING_RUNTIME", "value": "NOT_OBSERVED"},
+    "corpus_manifest_sha256": {"status": "PENDING_RUNTIME", "value": "NOT_OBSERVED"},
+    "campaign_config_sha256": {"status": "PENDING_RUNTIME", "value": "NOT_OBSERVED"}
+  },
+  "mutator_configuration": {
+    "engine": "Atheris/libFuzzer",
+    "custom_mutator": {"status": "NOT_OBSERVED", "value": "No custom mutator configured in the harness"},
+    "runtime_flags": {
+      "status": "PENDING_RUNTIME",
+      "value": "python3 /tmp/fuzzing/fuzz_parser.py -max_total_time=172800 -max_len=30720 -artifact_prefix=/tmp/fuzzing/artifacts/crashes/ <corpus>"
+    },
+    "corpus_modes": {
+      "merged": {"status": "PLANNED", "input": "/tmp/fuzzing/corpus/", "contents": "8 seed + 47 generated files"},
+      "seed_only": {"status": "PLANNED_FALLBACK", "input": "The eight explicit /tmp/fuzzing/corpus/seed-* paths"}
+    }
+  },
+  "metrics_schema": {
+    "exec_per_sec": {"status": "PENDING_RUNTIME", "value": "NOT_OBSERVED", "source": "Atheris/libFuzzer raw log"},
+    "total_executions": {"status": "PENDING_RUNTIME", "value": "NOT_OBSERVED", "source": "Atheris/libFuzzer raw log"},
+    "crash_count": {"status": "PENDING_RUNTIME", "value": "NOT_OBSERVED", "source": "campaign exit and crash directory"},
+    "unique_crash_count": {"status": "PENDING_RUNTIME", "value": "NOT_OBSERVED", "source": "deduplicated crash inventory"},
+    "exit_code": {"status": "PENDING_RUNTIME", "value": "NOT_OBSERVED", "source": "shell command result"},
+    "coverage_reference": {"status": "PENDING_RUNTIME", "value": "NOT_OBSERVED", "source": "retained coverage artifact or explicit unavailable marker"},
+    "raw_log_sha256": {"status": "PENDING_RUNTIME", "value": "NOT_OBSERVED", "source": "sha256 of the retained raw log"}
+  },
+  "artifact_locations": {
+    "container_raw_log": "/tmp/fuzzing/artifacts/raw/s2-2-48h.log",
+    "host_raw_log": "tests/fuzzing/artifacts/raw/s2-2-48h.log",
+    "container_crashes": "/tmp/fuzzing/artifacts/crashes/",
+    "host_crashes": "tests/fuzzing/artifacts/crashes/",
+    "container_minimized_inputs": "/tmp/fuzzing/artifacts/minimized_inputs/",
+    "host_minimized_inputs": "tests/fuzzing/artifacts/minimized_inputs/",
+    "container_coverage": "/tmp/fuzzing/artifacts/coverage/",
+    "host_coverage": "tests/fuzzing/artifacts/coverage/",
+    "environment_manifest": "tests/fuzzing/artifacts/raw/s2-2-environment.json",
+    "checksum_manifest": "tests/fuzzing/artifacts/raw/s2-2-checksums.sha256"
+  },
+  "commands_after_docker_remediation": {
+    "gate": [
+      "docker context use desktop-linux",
+      "docker info",
+      "docker compose up -d",
+      "docker compose ps --all"
+    ],
+    "stage": [
+      "docker compose exec webserver mkdir -p /tmp/fuzzing/artifacts/raw /tmp/fuzzing/artifacts/crashes /tmp/fuzzing/artifacts/minimized_inputs /tmp/fuzzing/artifacts/coverage",
+      "docker compose cp tests/fuzzing/. webserver:/tmp/fuzzing/"
+    ],
+    "merged_campaign": "docker compose exec webserver sh -lc 'python3 /tmp/fuzzing/fuzz_parser.py -max_total_time=172800 -max_len=30720 -artifact_prefix=/tmp/fuzzing/artifacts/crashes/ /tmp/fuzzing/corpus/ 2>&1 | tee /tmp/fuzzing/artifacts/raw/s2-2-48h.log'",
+    "seed_only_campaign": "docker compose exec webserver sh -lc 'python3 /tmp/fuzzing/fuzz_parser.py -max_total_time=172800 -max_len=30720 -artifact_prefix=/tmp/fuzzing/artifacts/crashes/ /tmp/fuzzing/corpus/seed-* 2>&1 | tee /tmp/fuzzing/artifacts/raw/s2-2-48h-seed-only.log'",
+    "collect": [
+      "docker compose cp webserver:/tmp/fuzzing/artifacts/. tests/fuzzing/artifacts/",
+      "Get-ChildItem -Recurse tests/fuzzing/artifacts/raw,tests/fuzzing/artifacts/crashes,tests/fuzzing/artifacts/minimized_inputs,tests/fuzzing/artifacts/coverage | Get-FileHash -Algorithm SHA256"
+    ]
+  },
+  "verification_and_blockers": {
+    "static_checks": ["JSON parse", "Markdown structure/link check", "command/path review"],
+    "not_run_by_policy": ["Docker health", "48-hour campaign", "crash reproduction", "minimization", "coverage collection"],
+    "blocker": "Docker Desktop Linux engine unavailable at npipe:////./pipe/dockerDesktopLinuxEngine",
+    "actual_48h_data": "PENDING_RUNTIME",
+    "interpretation_rule": "PENDING_RUNTIME and NOT_OBSERVED are not zero, pass, or no-crash results."
+  }
+}

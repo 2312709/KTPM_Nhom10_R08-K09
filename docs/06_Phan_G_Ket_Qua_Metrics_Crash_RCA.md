@@ -24,54 +24,37 @@ Chiến dịch Fuzz Testing được triển khai nhằm đánh giá độ tin c
 
 ## 2. Báo cáo Số liệu Thực thi (Execution Metrics)
 
-Chiến dịch kiểm thử được thực hiện qua 3 đợt chạy độc lập nhằm đo lường tính ổn định theo thời gian, theo số lượt lặp (iterations) và khả năng tái lập:
+Tại thời điểm S2.2, Docker runtime chưa khả dụng nên chiến dịch 48 giờ chưa được thực thi. Schema và quy trình thu thập bắt buộc được ghi tại `tests/fuzzing/artifacts/s2-2-campaign-metrics-schema.json`. Mọi trường chưa có bằng chứng runtime dùng trạng thái `PENDING_RUNTIME` và giá trị `NOT_OBSERVED`; không được diễn giải thành 0, pass hoặc “không có crash”.
 
 ### 2.1. Bảng tổng hợp số liệu các đợt chạy
 
 | Đợt kiểm thử | Cấu hình tham số | Thời gian chạy | Tổng số lượt thử (Runs) | Tốc độ trung bình (exec/s) | Mức tiêu thụ RAM (RSS) | Kết quả ghi nhận |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Đợt 1 (Time-boxed)** | `-max_total_time=300` | 300 giây (5 phút) | ~4.200 runs | ~14 - 18 exec/s | 170 MB | Hoàn tất an toàn (0 crash) |
-| **Đợt 2 (Run-boxed)** | `-runs=10000` | ~680 giây (~11 phút) | 10.000 runs | ~15 exec/s | 172 MB | Hoàn tất an toàn (0 crash) |
-| **Đợt 3 (Reproduce)** | `minimized_inputs/crash_sample_01.bin` | 68 ms | 1 run | N/A (Standalone) | 169 MB | Chạy thành công (Pass) |
+| **S2.2 — merged** | `-max_total_time=172800 -max_len=30720` | `PENDING_RUNTIME` | `NOT_OBSERVED` | `NOT_OBSERVED` | `NOT_OBSERVED` | `PENDING_RUNTIME` |
+| **S2.2 — seed-only fallback** | `-max_total_time=172800 -max_len=30720` | `PENDING_RUNTIME` | `NOT_OBSERVED` | `NOT_OBSERVED` | `NOT_OBSERVED` | `PENDING_RUNTIME` |
+
+Các trường bắt buộc khác — thời điểm bắt đầu/kết thúc, duration, commit, image digest, corpus/config hash, mutator, crash/unique-crash, exit code, coverage reference và log SHA-256 — được định nghĩa trong artifact schema. Chỉ bổ sung giá trị sau khi có raw log và artifact được copy từ container.
 
 ### 2.2. Phân tích hiệu năng và bộ nhớ
-- **Tốc độ thực thi:** Đạt trung bình 14–18 exec/s. Tốc độ này phù hợp với đặc thù của `TextDocumentParser`, do mỗi lượt thử nghiệm fuzzer phải:
+- **Cách diễn giải sau khi có dữ liệu:** `exec/s` chỉ lấy từ raw log của Atheris/libFuzzer. Tốc độ dự kiến phụ thuộc môi trường và không được suy ra từ tài liệu tĩnh. Mỗi lượt thử nghiệm có thể:
   1. Ghi dữ liệu ra tệp tạm trên ổ đĩa (`tempfile.mkstemp`).
   2. Khởi tạo đối tượng parser và thư mục scratch tạm.
   3. Giải mã text và khởi tạo đối tượng ảnh Pillow (`Image.new`).
   4. Vẽ text lên ảnh (`ImageDraw.Draw.text`) và nén thành tệp ảnh `WebP` (`img.save`).
   5. Dọn dẹp tệp tạm qua khối `finally` (`os.unlink` và `parser.cleanup()`).
-- **Quản lý bộ nhớ (Memory Stability):** Chỉ số RSS duy trì ổn định quanh mức **169 MB – 172 MB** xuyên suốt 10.000 lượt chạy. Không xuất hiện hiện tượng rò rỉ bộ nhớ (Memory Leak) hoặc tăng RAM đột biến.
+- **Quản lý bộ nhớ (Memory Stability):** `NOT_OBSERVED` cho S2.2; chỉ kết luận sau khi có log/telemetry runtime.
 
 ---
 
 ## 3. Báo cáo Kết quả Lỗi (Crash Report)
 
 ### 3.1. Danh sách ngoại lệ phát hiện
-Qua hơn 14.000 lần sinh dữ liệu đột biến từ Atheris, fuzzer **không phát hiện bất kỳ sự cố dừng tiến trình đột ngột (Crash / SIGSEGV) hay ngoại lệ chưa được bắt (Unhandled Exception)**.
+Số lần chạy, crash và unique crash của S2.2 hiện là `PENDING_RUNTIME`/`NOT_OBSERVED`. Không có kết luận 0-crash cho đến khi campaign hoàn tất, exit code và thư mục crash được kiểm tra.
 
-```text
-=================================================================
-== FINAL FUZZING RUN RESULTS ==
-  - Uncaught Exceptions: 0
-  - Memory Leaks: 0
-  - Segmentation Faults: 0
-  - Invariant Violations: 0
-  - Unique Crash Artifacts: 0
-=================================================================
-```
+Không ghi log kết quả mẫu tại thời điểm này; raw log thật phải được lưu ở `tests/fuzzing/artifacts/raw/s2-2-48h.log` hoặc tên seed-only tương ứng.
 
-### 3.2. Đánh giá việc tái hiện mẫu `crash_sample_01.bin`
-Khi thực thi fuzzer ở chế độ Standalone với tệp `tests/fuzzing/minimized_inputs/crash_sample_01.bin` (kích thước 305 bytes chứa header PDF `%PDF-1.4`):
-```text
-/usr/src/paperless/tests/fuzzing/fuzz_parser.py: Running 1 inputs 1 time(s) each.
-Running: /usr/src/paperless/tests/fuzzing/minimized_inputs/crash_sample_01.bin
-Executed /usr/src/paperless/tests/fuzzing/minimized_inputs/crash_sample_01.bin in 68 ms
-*** NOTE: fuzzing was not performed, you have only
-          executed the target code on a fixed set of inputs. ***
-```
-- **Hiện tượng:** Quá trình thực thi hoàn tất trong 68 ms mà không phát sinh lỗi.
-- **Ý nghĩa:** Thông báo `NOTE: fuzzing was not performed` là cơ chế mặc định của `libFuzzer` khi nhận đầu vào là tệp đơn lẻ (thay vì thư mục corpus). Target đã đọc thành công chuỗi byte của tệp và tạo thumbnail tương ứng mà không gặp bất kỳ lỗi nào.
+### 3.2. Tái hiện crash
+Chưa có crash runtime được xác minh trong S2.2. Nếu campaign tạo artifact, phải sao chép input, ghi hash, chạy reproduction bounded và cập nhật `crash_count`/`unique_crash_count` từ bằng chứng thực tế. Artifact tồn tại sẵn trong repository chỉ là inventory cho đến khi được tái hiện.
 
 ---
 
@@ -136,13 +119,13 @@ def get_thumbnail(self, document_path: Path, mime_type, file_name=None) -> Path:
 
 ## 5. Kết luận & Khuyến nghị QA
 
-### 5.1. Kết luận
-1. **Tính vững chắc (Robustness):** `TextDocumentParser` của Paperless-ngx v2.12.1 đạt mức độ tin cậy và an toàn rất cao đối với dữ liệu văn bản thuần túy và dữ liệu nhị phân ngẫu nhiên.
-2. **Khả năng tự phục hồi (Resilience):** Cơ chế fallback `errors="replace"` là một mẫu thiết kế phòng thủ (Defensive Programming Pattern) hiệu quả, bảo vệ hệ thống khỏi các cuộc tấn công từ chối dịch vụ (DoS) bằng tệp văn bản độc hại.
-3. **Phù hợp bất biến (Invariants Validation):** Tất cả 6 bất biến (từ INV-01 đến INV-06) được thiết lập ở Phần E đều được thỏa mãn trong suốt chiến dịch kiểm thử.
+### 5.1. Kết luận hiện tại
+1. **Trạng thái campaign:** `PENDING_RUNTIME`; Docker chưa khả dụng nên chưa có kết luận về 48 giờ fuzzing.
+2. **Phân tích tĩnh:** Cơ chế fallback `errors="replace"`, tạo thumbnail và cleanup được mô tả từ mã nguồn; đây không phải bằng chứng thay thế cho campaign runtime.
+3. **Invariants và crash:** `NOT_OBSERVED` cho đến khi có log, exit code, crash inventory, coverage reference và checksum được review.
 
 ### 5.2. Khuyến nghị cho các giai đoạn tiếp theo
 - **Mở rộng phạm vi Fuzzing:** Vì `TextDocumentParser` quá an toàn trước đầu vào văn bản, rủi ro tiềm ẩn thực sự của Paperless-ngx tập trung ở các Parser phức tạp hơn như:
   - `RasterisedDocumentParser` (phụ thuộc ImageMagick, Ghostscript, Tesseract OCR - C/C++ libraries dễ tổn thương bộ nhớ).
   - `TikaDocumentParser` và `MailDocumentParser` (xử lý MIME đa thành phần, định dạng MS Office).
-- **Đóng góp cho dự án:** Kết quả kiểm thử này là minh chứng chất lượng (QA Evidence) vững chắc để đưa vào Báo cáo Tổng kết Master của nhóm.
+- **Đóng góp cho dự án:** Chỉ đưa số liệu vào Master report sau khi artifact S2.2 được cập nhật từ runtime evidence và review traceability hoàn tất.
