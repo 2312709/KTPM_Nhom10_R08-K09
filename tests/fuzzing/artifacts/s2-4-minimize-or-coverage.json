@@ -1,0 +1,168 @@
+{
+  "schema_version": "1.0",
+  "task": "S2.4",
+  "days": "13-14",
+  "recorded_at": "2026-11-24T00:00:00+07:00",
+  "artifact_status": "CONDITIONAL_PROCEDURE_DEFINED",
+  "runtime_status": "BLOCKED_RUNTIME",
+  "result_status": "NOT_OBSERVED",
+  "purpose": "Conditional contract for bounded crash minimization or coverage collection. The Docker engine is unavailable and crash_sample_01.bin is unverified; this artifact creates no crash or coverage result.",
+  "decision": {
+    "rule": "Choose exactly one branch only after the S2.3 evidence gate is evaluated.",
+    "verified_crash": {
+      "condition": "S2.3 unique-crash record has status VERIFIED_REPRODUCED, with candidate-specific reproduction, retained exit code, raw output, and provenance.",
+      "action": "Run bounded Atheris/libFuzzer crash minimization for that verified input and retain the minimized derivative plus provenance.",
+      "runtime_status": "PENDING_RUNTIME",
+      "result": "NOT_OBSERVED"
+    },
+    "no_verified_crash": {
+      "condition": "S2.3 has no VERIFIED_REPRODUCED record after the bounded evidence gate; UNVERIFIED and NOT_OBSERVED are not interpreted as zero crashes.",
+      "action": "Run bounded coverage.py on the explicit seed-only corpus and retain the coverage report plus provenance.",
+      "runtime_status": "PENDING_RUNTIME",
+      "result": "NOT_OBSERVED"
+    },
+    "current_decision": "NO_BRANCH_EXECUTED",
+    "current_reason": "Docker Desktop Linux engine is unavailable; crash_sample_01.bin remains an unverified inventory candidate."
+  },
+  "references": {
+    "campaign_metrics": "tests/fuzzing/artifacts/s2-2-campaign-metrics-schema.json",
+    "crash_triage": "tests/fuzzing/artifacts/s2-3-crash-triage.json",
+    "campaign_planning": "tests/fuzzing/artifacts/s2-1-sprint-planning-overnight-run-2.json",
+    "harness": "tests/fuzzing/fuzz_parser.py",
+    "metrics_documentation": "docs/06_Phan_G_Ket_Qua_Metrics_Crash_RCA.md"
+  },
+  "runtime_gate": {
+    "status": "BLOCKED_RUNTIME",
+    "blocker": "Docker Desktop Linux engine is unavailable at npipe:////./pipe/dockerDesktopLinuxEngine.",
+    "not_run": [
+      "verified-crash reproduction",
+      "Atheris/libFuzzer minimization",
+      "coverage.py execution",
+      "coverage report collection"
+    ],
+    "interpretation_rule": "PENDING_RUNTIME, NOT_OBSERVED, and UNVERIFIED are not zero-crash, no-crash, pass, or coverage results."
+  },
+  "shared_contract": {
+    "target": "tests/fuzzing/fuzz_parser.py",
+    "parser_target": "TextDocumentParser",
+    "container_root": "/tmp/fuzzing",
+    "max_len_bytes": 30720,
+    "bounded_time_seconds": 60,
+    "required_provenance": [
+      "S2.2 repository commit",
+      "S2.2 Docker image digest",
+      "S2.2 corpus manifest SHA-256",
+      "S2.2 campaign configuration SHA-256",
+      "selected input path and full SHA-256",
+      "branch command and preserved exit code"
+    ],
+    "directory_setup": {
+      "status": "STATIC_CONFIGURATION_ONLY",
+      "host_command": "New-Item -ItemType Directory -Force -Path tests/fuzzing/artifacts/raw,tests/fuzzing/artifacts/coverage,tests/fuzzing/artifacts/crashes,tests/fuzzing/artifacts/minimized_inputs | Out-Null",
+      "container_command": "docker compose exec webserver sh -lc 'mkdir -p /tmp/fuzzing/artifacts/raw /tmp/fuzzing/artifacts/coverage /tmp/fuzzing/artifacts/crashes /tmp/fuzzing/artifacts/minimized_inputs'"
+    },
+    "status_capture_rule": "Every branch uses PIPESTATUS[0], writes a branch-specific .exitcode file, and exits with the fuzzer/coverage command status; tee status must not replace the branch status."
+  },
+  "verified_crash_branch": {
+    "branch_status": "PENDING_RUNTIME",
+    "result_status": "NOT_OBSERVED",
+    "preconditions": [
+      "S2.3 record status is VERIFIED_REPRODUCED.",
+      "The selected original crash input exists under /tmp/fuzzing/artifacts/crashes/.",
+      "The selected input SHA-256 is recorded before minimization and matches the preserved file.",
+      "No minimization is run for crash_sample_01.bin while it remains UNVERIFIED."
+    ],
+    "input_provenance": {
+      "selected_input": "PENDING_RUNTIME",
+      "selected_input_sha256": "PENDING_RUNTIME",
+      "source_record": "S2.3 unique_crash_record",
+      "unverified_candidate_excluded": "tests/fuzzing/minimized_inputs/crash_sample_01.bin is inventory-only and cannot satisfy this branch precondition."
+    },
+    "bounded_command": "docker compose exec webserver bash -lc 'set -o pipefail; input=/tmp/fuzzing/artifacts/crashes/VERIFIED_CRASH_INPUT; python3 /tmp/fuzzing/fuzz_parser.py -minimize_crash=1 -exact_artifact_path=/tmp/fuzzing/artifacts/minimized_inputs/s2-4-minimized.bin -max_total_time=60 -max_len=30720 \"$input\" 2>&1 | tee /tmp/fuzzing/artifacts/raw/s2-4-minimize.log; status=${PIPESTATUS[0]}; printf %s\\n \"$status\" > /tmp/fuzzing/artifacts/raw/s2-4-minimize.exitcode; exit \"$status\"'",
+    "command_notes": [
+      "Replace VERIFIED_CRASH_INPUT only with the exact preserved input path after S2.3 verification; do not use a glob.",
+      "The command is bounded to 60 seconds and 30 KiB input length.",
+      "A nonzero exit code is retained as evidence and is not converted into success.",
+      "After execution, record minimized input size/SHA-256, original input SHA-256, commit, image digest, raw-log SHA-256, and exit code."
+    ],
+    "outputs": {
+      "container_minimized_input": "/tmp/fuzzing/artifacts/minimized_inputs/s2-4-minimized.bin",
+      "container_raw_log": "/tmp/fuzzing/artifacts/raw/s2-4-minimize.log",
+      "container_exit_code": "/tmp/fuzzing/artifacts/raw/s2-4-minimize.exitcode",
+      "host_minimized_input": "tests/fuzzing/artifacts/minimized_inputs/s2-4-minimized.bin",
+      "host_raw_log": "tests/fuzzing/artifacts/raw/s2-4-minimize.log",
+      "host_exit_code": "tests/fuzzing/artifacts/raw/s2-4-minimize.exitcode",
+      "provenance_manifest": "tests/fuzzing/artifacts/raw/s2-4-minimize-provenance.json"
+    },
+    "collection_commands": [
+      "New-Item -ItemType Directory -Force -Path tests/fuzzing/artifacts/raw,tests/fuzzing/artifacts/minimized_inputs | Out-Null",
+      "docker compose cp webserver:/tmp/fuzzing/artifacts/minimized_inputs/s2-4-minimized.bin tests/fuzzing/artifacts/minimized_inputs/",
+      "docker compose cp webserver:/tmp/fuzzing/artifacts/raw/s2-4-minimize.log tests/fuzzing/artifacts/raw/",
+      "docker compose cp webserver:/tmp/fuzzing/artifacts/raw/s2-4-minimize.exitcode tests/fuzzing/artifacts/raw/",
+      "Get-FileHash -Algorithm SHA256 tests/fuzzing/artifacts/minimized_inputs/s2-4-minimized.bin,tests/fuzzing/artifacts/raw/s2-4-minimize.log"
+    ],
+    "postcondition": "Only after the minimized file, original/minimized hashes, raw log, preserved exit code, and provenance are retained may the result be classified as observed."
+  },
+  "no_verified_crash_branch": {
+    "branch_status": "PENDING_RUNTIME",
+    "result_status": "NOT_OBSERVED",
+    "preconditions": [
+      "S2.3 has no VERIFIED_REPRODUCED record at decision time.",
+      "Use the eight explicit seed-* files only; do not label this run as a no-crash result.",
+      "The S2.2 corpus manifest/config provenance is retained or marked unavailable at runtime."
+    ],
+    "input_provenance": {
+      "corpus_mode": "seed_only",
+      "corpus_contents": "8 seed files",
+      "container_input": "/tmp/fuzzing/corpus/seed-*",
+      "corpus_manifest_sha256": "PENDING_RUNTIME",
+      "full_input_hashes": "Read from S1.2/S2.2 manifest; runtime confirmation PENDING_RUNTIME"
+    },
+    "bounded_command": "docker compose exec webserver bash -lc 'set -o pipefail; python3 -m coverage run --branch --parallel-mode /tmp/fuzzing/fuzz_parser.py -runs=1000 -max_len=30720 /tmp/fuzzing/corpus/seed-* 2>&1 | tee /tmp/fuzzing/artifacts/raw/s2-4-coverage-run.log; status=${PIPESTATUS[0]}; printf %s\\n \"$status\" > /tmp/fuzzing/artifacts/raw/s2-4-coverage-run.exitcode; if [ \"$status\" -ne 0 ]; then exit \"$status\"; fi; python3 -m coverage combine; python3 -m coverage json -o /tmp/fuzzing/artifacts/coverage/s2-4-coverage.json; status=$?; printf %s\\n \"$status\" > /tmp/fuzzing/artifacts/raw/s2-4-coverage-report.exitcode; exit \"$status\"'",
+    "command_notes": [
+      "The command is bounded by Atheris -runs=1000 and -max_len=30720; it is not a 48-hour campaign.",
+      "The first exit code is the fuzz-target/coverage-run status; the second is the coverage combine/report status.",
+      "A nonzero exit code is retained as evidence and is not converted into success.",
+      "No coverage percentage or report content may be recorded until the command executes and the output is copied."
+    ],
+    "outputs": {
+      "container_raw_log": "/tmp/fuzzing/artifacts/raw/s2-4-coverage-run.log",
+      "container_run_exit_code": "/tmp/fuzzing/artifacts/raw/s2-4-coverage-run.exitcode",
+      "container_report_exit_code": "/tmp/fuzzing/artifacts/raw/s2-4-coverage-report.exitcode",
+      "container_coverage_report": "/tmp/fuzzing/artifacts/coverage/s2-4-coverage.json",
+      "host_raw_log": "tests/fuzzing/artifacts/raw/s2-4-coverage-run.log",
+      "host_run_exit_code": "tests/fuzzing/artifacts/raw/s2-4-coverage-run.exitcode",
+      "host_report_exit_code": "tests/fuzzing/artifacts/raw/s2-4-coverage-report.exitcode",
+      "host_coverage_report": "tests/fuzzing/artifacts/coverage/s2-4-coverage.json",
+      "provenance_manifest": "tests/fuzzing/artifacts/raw/s2-4-coverage-provenance.json"
+    },
+    "collection_commands": [
+      "New-Item -ItemType Directory -Force -Path tests/fuzzing/artifacts/raw,tests/fuzzing/artifacts/coverage | Out-Null",
+      "docker compose cp webserver:/tmp/fuzzing/artifacts/raw/s2-4-coverage-run.log tests/fuzzing/artifacts/raw/",
+      "docker compose cp webserver:/tmp/fuzzing/artifacts/raw/s2-4-coverage-run.exitcode tests/fuzzing/artifacts/raw/",
+      "docker compose cp webserver:/tmp/fuzzing/artifacts/raw/s2-4-coverage-report.exitcode tests/fuzzing/artifacts/raw/",
+      "docker compose cp webserver:/tmp/fuzzing/artifacts/coverage/s2-4-coverage.json tests/fuzzing/artifacts/coverage/",
+      "Get-FileHash -Algorithm SHA256 tests/fuzzing/artifacts/raw/s2-4-coverage-run.log,tests/fuzzing/artifacts/coverage/s2-4-coverage.json"
+    ],
+    "postcondition": "The coverage report is an observed artifact only after report generation, exit statuses, input/corpus hashes, command/config hash, and raw-log hash are retained."
+  },
+  "static_verification": {
+    "status": "PASS_STATIC_RUNTIME_PENDING",
+    "verification_scope": "JSON/reference/command/status checks pass locally; Docker-dependent minimization and coverage remain pending.",
+    "required_checks": [
+      "parse this JSON independently",
+      "parse every JSON file under tests/fuzzing/artifacts/ independently",
+      "verify all referenced S2.2/S2.3 files exist",
+      "verify commands create output directories",
+      "verify both branches preserve exit status",
+      "verify no runtime result is present",
+      "verify Markdown/UTF-8 and git diff whitespace"
+    ],
+    "not_run_by_policy": [
+      "Docker health",
+      "Atheris/libFuzzer minimization",
+      "coverage.py",
+      "long fuzz campaign"
+    ]
+  }
+}
