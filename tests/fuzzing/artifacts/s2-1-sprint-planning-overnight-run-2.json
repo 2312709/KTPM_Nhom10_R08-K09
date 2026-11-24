@@ -1,0 +1,197 @@
+{
+  "schema_version": "1.0",
+  "task": "S2.1",
+  "day": 8,
+  "recorded_at": "2026-11-24T00:00:00+07:00",
+  "artifact_status": "CONFIGURATION_ONLY_NOT_EXECUTED",
+  "purpose": "Sprint 2 planning and Overnight Run 2 configuration; this artifact records intended work and commands without claiming Docker or runtime fuzzing execution.",
+  "references": {
+    "sprint_1_baseline": "tests/fuzzing/artifacts/baseline-manifest.json",
+    "sprint_1_review": "tests/fuzzing/artifacts/s1-5-sprint-review.json",
+    "sprint_1_corpus_audit": "tests/fuzzing/artifacts/s1-2-corpus-audit.json",
+    "sprint_1_integration_verification": "tests/fuzzing/artifacts/s1-4-verification.json",
+    "target_documentation": "docs/05_Phan_E_Thiet_Ke_Fuzz_Target_Corpus.md",
+    "harness": "tests/fuzzing/fuzz_parser.py"
+  },
+  "sprint_2_goal": {
+    "text": "Mở khóa runtime Docker, thực hiện Overnight Run 2 có thể truy nguyên trên TextDocumentParser, thu thập log/crash/coverage hợp lệ, và chuyển kết quả đã xác minh thành regression/CI artifact.",
+    "status": "PLANNED_BLOCKED_PENDING_RUNTIME",
+    "exit_rule": "Không ghi nhận run thành công, số liệu, crash, coverage hoặc kết luận 0-crash cho đến khi Docker health, lệnh campaign và artifact đầu ra được kiểm chứng trực tiếp."
+  },
+  "owners": {
+    "A": {
+      "role": "Runtime and environment owner",
+      "responsibilities": [
+        "Start Docker Desktop Linux engine and verify docker info",
+        "Verify Compose health and webserver readiness",
+        "Perform container staging and preserve environment manifest"
+      ]
+    },
+    "B": {
+      "role": "Fuzz campaign owner",
+      "responsibilities": [
+        "Run Overnight Run 2 only after the runtime gate passes",
+        "Preserve the exact command, duration, raw output, and Atheris metrics",
+        "Perform bounded reproduction before classifying any crash"
+      ]
+    },
+    "C": {
+      "role": "Evidence and artifact owner",
+      "responsibilities": [
+        "Collect raw logs, crash files, minimized inputs, coverage, and checksums",
+        "Record run start/end, commit, container state, and artifact provenance",
+        "Keep pending fields explicitly pending when runtime evidence is unavailable"
+      ]
+    },
+    "D": {
+      "role": "Review and traceability owner",
+      "responsibilities": [
+        "Review campaign configuration and evidence completeness",
+        "Confirm no unsupported runtime claim enters the report",
+        "Update Sprint 2 review and downstream deliverables from verified artifacts only"
+      ]
+    }
+  },
+  "day_8_tasks": [
+    {
+      "id": "S2.1-A",
+      "owner": "A",
+      "task": "Resolve the Sprint 1 Docker runtime gate and verify Compose health.",
+      "status": "BLOCKED_PENDING_DOCKER",
+      "planned_checks": [
+        "docker context use desktop-linux",
+        "docker info",
+        "docker compose up -d",
+        "docker compose ps --all"
+      ],
+      "evidence_required": "Fresh command output showing Docker server access and healthy required services; no evidence currently recorded."
+    },
+    {
+      "id": "S2.1-B",
+      "owner": "B",
+      "task": "Validate the final Overnight Run 2 target, corpus mode, limits, and artifact prefix before execution.",
+      "status": "READY_STATIC_CONFIGURATION",
+      "evidence_required": "This JSON plus the existing harness, corpus audit, and target documentation; runtime execution remains pending."
+    },
+    {
+      "id": "S2.1-C",
+      "owner": "C",
+      "task": "Prepare repository-visible output destinations and checksum/provenance collection procedure.",
+      "status": "PLANNED_NOT_EXECUTED",
+      "evidence_required": "Output directories may be created only after a real run; this task does not create placeholder logs or crash results."
+    },
+    {
+      "id": "S2.1-D",
+      "owner": "D",
+      "task": "Review this configuration against Sprint 1 blockers and approve the runtime evidence gate.",
+      "status": "READY_STATIC_REVIEW",
+      "evidence_required": "Review of referenced Sprint 1 artifacts and focused static checks recorded at execution time."
+    }
+  ],
+  "target": {
+    "harness": "tests/fuzzing/fuzz_parser.py",
+    "parser_class": "TextDocumentParser",
+    "parser_source": "src/paperless/parsers/text.py",
+    "import_precedence": [
+      "paperless_text.parsers.TextDocumentParser",
+      "paperless.parsers.text.TextDocumentParser"
+    ],
+    "input_contract": "Atheris bytes are written to a temporary .txt file and passed with MIME text/plain.",
+    "scope_boundary": "This configuration targets TextDocumentParser; it does not claim PDF/image/OCR integration coverage."
+  },
+  "overnight_run_2": {
+    "owner_assignment": {
+      "run": "B",
+      "environment": "A",
+      "collection": "C",
+      "review": "D"
+    },
+    "status": "BLOCKED_PENDING_DOCKER",
+    "configuration_status": "READY_TO_EXECUTE_AFTER_RUNTIME_GATE; NOT EXECUTED",
+    "intended_duration_seconds": 28800,
+    "intended_duration_human": "8 hours",
+    "target": "tests/fuzzing/fuzz_parser.py",
+    "max_len_bytes": 30720,
+    "corpus_choice": {
+      "selected": "merged",
+      "selected_input": "/tmp/fuzzing/corpus/",
+      "selected_contents": "8 audited seed files + 47 existing generated inputs (55 files total)",
+      "rationale": "Use the already-audited merged corpus for the overnight campaign so generated inputs are retained while the 30 KiB campaign limit remains explicit.",
+      "seed_only_alternative": {
+        "status": "AVAILABLE_FALLBACK_NOT_SELECTED",
+        "input": "The eight explicit /tmp/fuzzing/corpus/seed-* paths listed in tests/fuzzing/README.md and docs/05_Phan_E_Thiet_Ke_Fuzz_Target_Corpus.md.",
+        "use_when": "Use seed-only for a bounded smoke run or if merged-corpus staging cannot be verified."
+      }
+    },
+    "mutator_and_runtime_config": {
+      "atheris_mutator": "PENDING_RUNTIME_OBSERVATION; no custom mutator is configured by this artifact.",
+      "additional_runtime_flags": "PENDING_RUNTIME_GATE; do not add unrecorded flags during execution.",
+      "metrics": "PENDING_RUNTIME_EXECUTION; record only values emitted by the actual run."
+    },
+    "container_paths": {
+      "staging_root": "/tmp/fuzzing/",
+      "corpus": "/tmp/fuzzing/corpus/",
+      "raw_logs": "/tmp/fuzzing/artifacts/raw/",
+      "crashes": "/tmp/fuzzing/artifacts/crashes/",
+      "minimized_inputs": "/tmp/fuzzing/artifacts/minimized_inputs/",
+      "coverage": "/tmp/fuzzing/artifacts/coverage/",
+      "host_artifact_root": "tests/fuzzing/artifacts/"
+    },
+    "planned_outputs": [
+      "tests/fuzzing/artifacts/raw/overnight-run-2.log",
+      "tests/fuzzing/artifacts/crashes/",
+      "tests/fuzzing/artifacts/minimized_inputs/",
+      "tests/fuzzing/artifacts/coverage/",
+      "tests/fuzzing/artifacts/raw/overnight-run-2-environment.json",
+      "tests/fuzzing/artifacts/raw/overnight-run-2-checksums.sha256"
+    ],
+    "exact_commands_after_remediation": [
+      "docker compose exec webserver mkdir -p /tmp/fuzzing/artifacts/raw /tmp/fuzzing/artifacts/crashes /tmp/fuzzing/artifacts/minimized_inputs /tmp/fuzzing/artifacts/coverage",
+      "docker compose cp tests/fuzzing/. webserver:/tmp/fuzzing/",
+      "docker compose exec webserver sh -lc 'python3 /tmp/fuzzing/fuzz_parser.py -max_total_time=28800 -max_len=30720 -artifact_prefix=/tmp/fuzzing/artifacts/crashes/ /tmp/fuzzing/corpus/ 2>&1 | tee /tmp/fuzzing/artifacts/raw/overnight-run-2.log'",
+      "docker compose cp webserver:/tmp/fuzzing/artifacts/. tests/fuzzing/artifacts/"
+    ],
+    "execution_policy": "PLANNED_ONLY; these commands were not executed in S2.1 because Docker runtime is blocked."
+  },
+  "blockers_and_remediation": [
+    {
+      "id": "BLK-S2-DOCKER-ENGINE",
+      "owner": "A",
+      "status": "OPEN",
+      "impact": "Blocks container staging, Overnight Run 2, runtime metrics, crash reproduction, coverage, and application-flow evidence.",
+      "observed_from_sprint_1": "Docker server/API unavailable at npipe:////./pipe/dockerDesktopLinuxEngine.",
+      "remediation": [
+        "docker desktop start",
+        "docker context use desktop-linux",
+        "docker info",
+        "docker compose up -d",
+        "docker compose ps --all"
+      ],
+      "release_gate": "Proceed to Overnight Run 2 only after fresh docker info and Compose health output are retained."
+    },
+    {
+      "id": "BLK-S2-RUNTIME-PROVENANCE",
+      "owner": "B/C/D",
+      "status": "OPEN",
+      "impact": "No crash, 0-crash conclusion, metric, or coverage claim can be promoted without raw output and checksum provenance.",
+      "remediation": "After the runtime gate passes, preserve exact command/configuration, start/end times, commit, container state, raw log, outputs, and SHA-256 manifest before review."
+    }
+  ],
+  "static_verification_requirements": {
+    "json_validation": "Parse this file and every existing tests/fuzzing/artifacts/*.json independently.",
+    "command_path_checks": [
+      "Confirm the target harness exists.",
+      "Confirm the referenced repository corpus exists and contains the audited 55 files.",
+      "Confirm all command paths are under /tmp/fuzzing/ or tests/fuzzing/artifacts/ as documented.",
+      "Confirm no command is executed during S2.1."
+    ],
+    "not_run_by_policy": [
+      "Docker runtime health",
+      "Overnight Run 2",
+      "fuzzing campaign of any duration",
+      "crash reproduction/minimization",
+      "coverage collection",
+      "application runtime flows"
+    ]
+  }
+}
