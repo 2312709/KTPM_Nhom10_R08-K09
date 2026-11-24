@@ -30,6 +30,23 @@ try:
 except Exception:
     pass
 
+from django.conf import settings
+if not settings.configured:
+    try:
+        settings.configure(
+            SCRATCH_DIR=Path(tempfile.gettempdir()) / "paperless-scratch",
+            THUMBNAIL_FONT_NAME="",
+            SECRET_KEY="test-secret-key-for-qa-testing-nhom10",
+        )
+    except Exception:
+        pass
+
+# Mock Celery/Kombu nếu chạy ngoài môi trường Docker
+from unittest.mock import MagicMock
+for _m in ["celery", "celery.signals", "kombu", "kombu.serialization", "paperless.celery"]:
+    if _m not in sys.modules:
+        sys.modules[_m] = MagicMock()
+
 # Sử dụng instrument_imports có phạm vi giới hạn để tránh instrument toàn bộ thư viện ngoài
 with atheris.instrument_imports(include=["paperless_text", "paperless.parsers", "documents"]):
     try:

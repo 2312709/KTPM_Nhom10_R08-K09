@@ -41,6 +41,12 @@ if not settings.configured:
     except Exception:
         pass
 
+# Mock các module nền (Celery/Kombu) nếu chạy trên GitHub Actions hoặc môi trường cô lập
+from unittest.mock import MagicMock
+for _m in ["celery", "celery.signals", "kombu", "kombu.serialization", "paperless.celery"]:
+    if _m not in sys.modules:
+        sys.modules[_m] = MagicMock()
+
 try:
     from paperless_text.parsers import TextDocumentParser
 except ImportError:
