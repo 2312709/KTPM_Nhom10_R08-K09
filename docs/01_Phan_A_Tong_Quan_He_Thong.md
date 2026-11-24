@@ -61,14 +61,14 @@ Dựa trên cơ sở lý thuyết **Chương 1 (Giới thiệu về Kiểm thử
 ### 2.1. Chuỗi Nhân quả Lỗi trong Hệ thống (Fault → Error → Failure)
 Theo chuẩn Hệ thống tin cậy (Reliability Systems), sự cố phần mềm trong Paperless-ngx tuân theo chuỗi nhân quả 3 mắt xích:
 - **Sai sót (Human Error):** Lập trình viên hiểu nhầm đặc tả tệp PDF (ví dụ: giả định cấu trúc bảng chéo XRef luôn tuân thủ chuẩn ISO 32000-1) hoặc lập trình thiếu kiểm tra kích thước bộ đệm phân tích ảnh trong C++.
-- **Khiếm khuyết / Lỗi tĩnh (Fault / Defect):** Đây là ví dụ rủi ro ở parser PDF/ảnh; không phải kết quả đã quan sát. Fuzz target hiện tại của repository là `TextDocumentParser` trong `src/paperless/parsers/text.py`, được gọi bởi `tests/fuzzing/fuzz_parser.py`.
+- **Khiếm khuyết / Lỗi tĩnh (Fault / Defect):** Đây là ví dụ rủi ro ở parser PDF/ảnh; không phải kết quả đã quan sát. Fuzz target hiện tại của repository là `TextDocumentParser` trong `src/paperless/parsers/text.py`, được gọi bởi `tests/fuzzing/fuzz_parser.py` với MIME `text/plain`.
 - **Sai lệch trạng thái (State Error):** Trong quá trình thực thi, tiến trình bóc tách tệp bị tràn bộ đệm (Buffer Overflow), rò rỉ bộ nhớ (Memory Leak), hoặc nhận đối tượng rỗng `None` thay vì đối tượng văn bản.
 - **Hỏng hóc quan sát được (Failure):** Celery Worker bị sập đột ngột (Worker Crash), tiến trình bị `SIGSEGV` (Segmentation Fault), hệ thống phản hồi HTTP 500 Internal Server Error hoặc treo vô hạn (Hung/Denial of Service).
 
 ### 2.2. Phân định Xác minh (Verification) và Thẩm định (Validation)
 Theo định nghĩa chuẩn:
 - **Xác minh (Verification - "Chúng ta có xây dựng đúng sản phẩm không?"):**
-  - Đảm bảo mã nguồn bóc tách tài liệu thực thi đúng theo thiết kế kỹ thuật: Hàm `RasterAndPdfParser.parse()` phải trích xuất đúng các luồng text, sinh đúng thumbnail tỉ lệ chuẩn, đóng gói đúng ngoại lệ `ParseError` khi file hỏng.
+  - Đảm bảo mã nguồn bóc tách tài liệu thực thi đúng theo thiết kế kỹ thuật: trong phạm vi fuzz hiện tại, `TextDocumentParser.parse()` đọc text UTF-8, `get_text()` trả về text và `get_thumbnail()` sinh WebP; các luồng `RasterAndPdfParser`/OCR là phạm vi tích hợp riêng.
   - Được thực hiện thông qua: Unit Testing, Static Code Analysis (Mypy, Ruff), Fuzz Testing trên các module độc lập.
 - **Thẩm định (Validation - "Chúng ta có xây dựng sản phẩm đúng không?"):**
   - Đảm bảo hệ thống đáp ứng đúng nhu cầu nghiệp vụ thực tế của người dùng: Văn phòng số hóa tài liệu có thể tìm kiếm lại các hóa đơn tiền điện, hợp đồng mua bán với độ chính xác OCR tiếng Việt cao, giảm thiểu thao tác nhập liệu thủ công.
@@ -263,10 +263,10 @@ paperless-ngx/                 # THƯ MỤC MÃ NGUỒN GỐC CỦA HỆ THỐNG
      - `get_thumbnail(self, path, mime_type)`
      - `parse(self, document_path, mime_type, file_name=None)`
      - `get_optimised_thumbnail(self, path, mime_type)`
-   - Định nghĩa ngoại lệ `ParseError`: Đây là invariant cốt lõi của bài toán Fuzzing. Khi nạp file biến dạng vào parser, hệ thống bắt buộc phải ném ra `ParseError` có kiểm soát, tuyệt đối không được phép gây ra Segmentation Fault hoặc Unhandled Panic.
+   - Định nghĩa ngoại lệ `ParseError`, được harness xem là expected exception cùng với `UnicodeDecodeError`, `ValueError` và `OSError`. Harness không nuốt các exception khác để Atheris ghi nhận.
 2. **Fuzz target hiện tại `src/paperless/parsers/text.py`:**
    - `tests/fuzzing/fuzz_parser.py` thử import theo đúng thứ tự: trước tiên `paperless_text.parsers.TextDocumentParser`, nếu `ImportError` thì fallback sang `paperless.parsers.text.TextDocumentParser`. `documents.parsers.ParseError` được import riêng để nhận diện expected exception.
-   - `tesseract.py` vẫn là parser PDF/ảnh của luồng nghiệp vụ và chỉ là target pivot có điều kiện; không phải target chính của harness hiện tại.
+   - `tesseract.py` vẫn là parser PDF/ảnh của luồng nghiệp vụ và có thể là target pivot có điều kiện; không phải target chính của harness hiện tại.
 3. **`paperless-ngx/src/documents/consumer.py`:**
    - Chứa lớp `Consumer`: Thực hiện tiếp nhận tệp, giải mã tên file, xác định MIME Type, khởi tạo parser tương ứng từ `get_parser_registry()`, gọi `parse()`, lưu tài liệu vào thư mục `media/`, tạo bản ghi trong Database và kích hoạt tín hiệu lập chỉ mục.
 
@@ -278,7 +278,7 @@ paperless-ngx/                 # THƯ MỤC MÃ NGUỒN GỐC CỦA HỆ THỐNG
 | :--- | :--- | :--- | :--- |
 | **Backend Framework** | Python / Django | Python 3.11+ / Django 5.x | Xây dựng kiến trúc MVC, quản lý ORM, xác thực, API REST backend. |
 | **API Architecture** | Django REST Framework | DRF 3.15+ | Cung cấp giao diện API RESTful chuẩn định dạng JSON cho Web UI và Client. |
-| **Database** | PostgreSQL | PostgreSQL 15-alpine | Hệ cơ sở dữ liệu quan hệ lưu trữ Metadata, Users, Tags, Permissions và logs. |
+| **Database** | PostgreSQL | PostgreSQL 16-alpine | Hệ cơ sở dữ liệu quan hệ lưu trữ Metadata, Users, Tags, Permissions và logs. |
 | **Task Queue & Broker** | Celery & Redis | Celery 5.x / Redis 7-alpine | Xử lý hàng đợi bất đồng bộ: Ingestion, OCR, Re-indexing, ML training. |
 | **OCR Engine** | Tesseract OCR | Tesseract 5.x (leptonica) | Rút trích ký tự quang học đa ngôn ngữ từ hình ảnh và tài liệu scan. |
 | **PDF Manipulation** | pikepdf & pdf2image | pikepdf 8.x, poppler-utils | Thao tác trên cấu trúc tệp PDF (ghép trang, bóc tách trang, chuyển đổi sang ảnh). |

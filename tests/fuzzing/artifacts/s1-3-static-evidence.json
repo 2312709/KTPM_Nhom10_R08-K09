@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "task": "S1.3",
+  "recorded_on": "2026-11-24",
+  "purpose": "Static audit record for the existing S1.3 harness, README, and documents A-D.",
+  "reviewed_files": [
+    "tests/fuzzing/fuzz_parser.py",
+    "tests/fuzzing/README.md",
+    "docs/01_Phan_A_Tong_Quan_He_Thong.md",
+    "docs/02_Phan_B_Kien_Truc_He_Thong.md",
+    "docs/03_Phan_C_Huong_Dan_Cai_Dat_Demo.md",
+    "docs/04_Phan_D_Ly_Thuyet_Fuzzing_Scope.md",
+    "tests/fuzzing/artifacts/s1-2-corpus-audit.json"
+  ],
+  "static_findings": {
+    "import_precedence": "paperless_text.parsers.TextDocumentParser first; fallback to paperless.parsers.text.TextDocumentParser on ImportError",
+    "expected_exceptions": [
+      "ParseError",
+      "UnicodeDecodeError",
+      "ValueError",
+      "OSError"
+    ],
+    "seed_behavior": "README documents explicit seed-only execution for all 8 seed-* files; merged execution is separate and includes the existing generated corpus.",
+    "max_len_bytes": 30720,
+    "target_contract": "Non-empty bytes are written to a temporary .txt file and passed to TextDocumentParser with MIME text/plain; parse(), get_text(), and get_thumbnail() are called.",
+    "architecture_diagram": "B contains Mermaid container and data-flow diagrams and links to docker/init-flow.drawio.png, which exists in the repository.",
+    "runtime_evidence": "C labels login/dashboard, ingestion/OCR, and full-text search evidence BLOCKED or PENDING because the Docker Linux engine is unavailable; repository screenshots and sample logs are not treated as local execution evidence."
+  },
+  "runtime_status": {
+    "docker_engine": "blocked",
+    "reason": "Docker Desktop Linux engine is unavailable in this workspace.",
+    "policy": "No runtime screenshots, fuzz campaign result, crash result, or successful application flow is claimed by S1.3."
+  },
+  "verification_commands": [
+    "python -m py_compile tests/fuzzing/fuzz_parser.py",
+    "python -c \"import json; json.load(open('tests/fuzzing/artifacts/s1-2-corpus-audit.json')); json.load(open('tests/fuzzing/artifacts/s1-3-static-evidence.json'))\"",
+    "docker compose config --quiet",
+    "git diff --check"
+  ]
+}

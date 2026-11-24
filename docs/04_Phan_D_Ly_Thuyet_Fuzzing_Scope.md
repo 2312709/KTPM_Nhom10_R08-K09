@@ -31,7 +31,7 @@ Harness `tests/fuzzing/fuzz_parser.py` ghi từng đầu vào bytes vào một t
 | `get_text()` | Lấy nội dung văn bản parser đã xử lý. | Lỗi khi truy cập kết quả sau parse hoặc kết quả không đúng kiểu mong đợi. |
 | `get_thumbnail(document_path, mime_type="text/plain")` | Đọc nội dung để dựng ảnh xem trước bằng Pillow và ghi thumbnail WebP. | Lỗi khi đọc nội dung cho thumbnail, dựng ảnh, ghi ảnh hoặc xử lý trường hợp tệp lớn. |
 
-Đây là kiểm thử độ bền của ba thao tác trên với cùng một nội dung đầu vào, không phải ba đầu vào độc lập. Harness bỏ qua đầu vào rỗng, coi `ParseError`, `UnicodeDecodeError` và `ValueError` là các trường hợp đầu vào không hợp lệ đã dự kiến, đồng thời để lỗi ngoài danh sách này nổi lên để Atheris ghi nhận. Mỗi lần gọi đều tạo tệp tạm và xóa tệp trong `finally`.
+Đây là kiểm thử độ bền của ba thao tác trên với cùng một nội dung đầu vào, không phải ba đầu vào độc lập. Harness bỏ qua đầu vào rỗng, coi `ParseError`, `UnicodeDecodeError`, `ValueError` và `OSError` là các trường hợp đầu vào không hợp lệ hoặc lỗi I/O đã dự kiến, đồng thời để lỗi ngoài danh sách này nổi lên để Atheris ghi nhận. Với triển khai hiện tại, parser được dùng qua context manager (`with TextDocumentParser()`); nhánh fallback của harness vẫn hỗ trợ triển khai cũ dùng `cleanup()`. Mỗi lần gọi đều tạo tệp tạm và xóa tệp trong `finally`.
 
 ### 3.2. Có bao nhiêu đầu vào?
 
@@ -48,14 +48,22 @@ Parser nhận nội dung tệp do bên ngoài cung cấp, trong khi không thể
 
 Lựa chọn grey-box, coverage-guided bằng Atheris/libFuzzer được chứng minh ở mức **phù hợp với target và có thể quan sát được trong triển khai**:
 
-1. Harness gọi `atheris.Setup(sys.argv, TestOneInput)` và `atheris.Fuzz()`, đồng thời gọi `atheris.instrument_all()` để thu thập phản hồi độ phủ.
+1. Harness gọi `atheris.Setup(sys.argv, TestOneInput)` và `atheris.Fuzz()`, đồng thời dùng `atheris.instrument_imports(include=["paperless_text", "paperless.parsers", "documents"])` để instrument có giới hạn trong các module target liên quan. Harness không gọi `instrument_all()`.
 2. `TestOneInput` cấp dữ liệu bytes cho đúng parser văn bản được chọn và gọi tuần tự `parse()`, `get_text()` và `get_thumbnail()`. Do đó, kết luận của chiến dịch có thể truy về các thao tác cụ thể, thay vì fuzz toàn hệ thống không giới hạn.
 3. Lỗi bất ngờ không bị nuốt trong handler các lỗi đầu vào dự kiến; Atheris có thể dừng và lưu artifact để tái hiện, thu nhỏ và phân tích.
 4. Việc giới hạn `-runs`, `-max_len` và `-workers` cho phép cân bằng độ sâu khám phá với CPU, bộ nhớ, thời gian và artifact phát sinh.
 
 Các điểm trên chứng minh harness thực sự dùng cơ chế coverage-guided và nhắm tới đường xử lý đã nêu; chúng **không chứng minh** chiến dịch đã tìm thấy lỗi, đạt một độ phủ cụ thể, hay parser an toàn tuyệt đối. Muốn chứng minh kết quả thực nghiệm cần có log chiến dịch và số liệu tương ứng.
 
-### 3.4. Ưu điểm và nhược điểm
+### 3.4. Kiểm thử biên của `TextDocumentParser`
+Target hiện tại không duyệt trang PDF và không gọi OCR; vì vậy các ca lặp theo số trang hoặc `PAPERLESS_OCR_MAX_PAGES` không được tính là độ phủ của S1.3. Các biên phù hợp với mã nguồn hiện tại là:
+- **0 byte:** `TestOneInput` bỏ qua input rỗng trước khi khởi tạo parser.
+- **1 byte và UTF-8 hợp lệ:** `parse()` hoàn tất, `get_text()` trả về chuỗi và `get_thumbnail()` có thể tạo WebP.
+- **UTF-8 không hợp lệ:** lỗi giải mã dự kiến được harness bắt dưới dạng `UnicodeDecodeError`.
+- **Trên 100.000 ký tự:** `get_thumbnail()` chỉ đọc phần đầu theo giới hạn `max_chars` của parser.
+- **Trên 50 MiB:** parser chuyển sang thông báo preview tệp quá lớn; đây là nhánh mã của `TextDocumentParser`, không phải giới hạn `-max_len` của fuzzer.
+
+### 3.5. Ưu điểm và nhược điểm
 
 | Khía cạnh | Đánh giá |
 | --- | --- |

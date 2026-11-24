@@ -13,8 +13,12 @@
     "generated_inputs_are_separate": true,
     "generated_naming": "libFuzzer/Atheris hash-named files without the seed-* prefix; they remain in the same runtime corpus directory and are not seed records.",
     "execution": {
-      "seed_only_command": "docker compose exec webserver python3 /usr/src/paperless/tests/fuzzing/fuzz_parser.py -max_len=30720 /usr/src/paperless/tests/fuzzing/corpus/seed-01-simple.pdf /usr/src/paperless/tests/fuzzing/corpus/seed-02-even-page.pdf /usr/src/paperless/tests/fuzzing/corpus/seed-03-rtl.pdf /usr/src/paperless/tests/fuzzing/corpus/seed-04-simple.png /usr/src/paperless/tests/fuzzing/corpus/seed-05-noalpha.png /usr/src/paperless/tests/fuzzing/corpus/seed-06-mail-first.pdf /usr/src/paperless/tests/fuzzing/corpus/seed-07-mail-sample.png /usr/src/paperless/tests/fuzzing/corpus/seed-08-no-dpi.png",
-      "merged_command": "docker compose exec webserver python3 /usr/src/paperless/tests/fuzzing/fuzz_parser.py -max_len=30720 /usr/src/paperless/tests/fuzzing/corpus/",
+      "staging_commands": [
+        "docker compose exec webserver mkdir -p /tmp/fuzzing",
+        "docker compose cp tests/fuzzing/. webserver:/tmp/fuzzing/"
+      ],
+      "seed_only_command": "docker compose exec webserver python3 /tmp/fuzzing/fuzz_parser.py -max_len=30720 /tmp/fuzzing/corpus/seed-01-simple.pdf /tmp/fuzzing/corpus/seed-02-even-page.pdf /tmp/fuzzing/corpus/seed-03-rtl.pdf /tmp/fuzzing/corpus/seed-04-simple.png /tmp/fuzzing/corpus/seed-05-noalpha.png /tmp/fuzzing/corpus/seed-06-mail-first.pdf /tmp/fuzzing/corpus/seed-07-mail-sample.png /tmp/fuzzing/corpus/seed-08-no-dpi.png",
+      "merged_command": "docker compose exec webserver python3 /tmp/fuzzing/fuzz_parser.py -max_len=30720 /tmp/fuzzing/corpus/",
       "max_len_reason": "30720 bytes equals 30 KiB and bounds fuzzer-generated payloads to the campaign limit; it does not rewrite or duplicate any corpus file."
     },
     "seeds": [

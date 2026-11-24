@@ -37,7 +37,7 @@ graph TB
         end
 
         subgraph DatabaseContainer ["Container: paperless_db (Port 5432)"]
-            Postgres["PostgreSQL 15 Relational Database"]
+            Postgres["PostgreSQL 16 Relational Database"]
         end
 
         subgraph VolumeStorage ["Tầng Lưu trữ Đĩa cứng (Persistent Volumes)"]
@@ -70,6 +70,8 @@ graph TB
     DjangoAPI -->|Đọc chỉ mục tìm kiếm| WhooshCore
 ```
 
+Sơ đồ container ở trên là mô hình logic theo cấu hình Compose. Có thể đối chiếu với sơ đồ khởi tạo artifact đã tồn tại: [docker/init-flow.drawio.png](../docker/init-flow.drawio.png). Compose hiện không khai báo container `worker` riêng; các tiến trình consumer/task queue/scheduler được ánh xạ vào `webserver` theo baseline S1.1.
+
 ### 1.2. Phân tích Chức năng Các Container Thành phần
 
 1. **`webserver` (`ghcr.io/paperless-ngx/paperless-ngx:2.12.1`):**
@@ -82,7 +84,7 @@ graph TB
 2. **`broker` (`docker.io/library/redis:7-alpine`):**
    - Đóng vai trò là Message Broker (hàng đợi thông điệp) trung gian và bộ nhớ đệm (Cache) tốc độ cao.
    - Nhận nhiệm vụ điều phối các task từ Web Server sang Celery Worker, lưu trạng thái tác vụ (`TaskResult`), giữ khóa phân tán (Distributed Locks) tránh xung đột xử lý cùng một tài liệu.
-3. **`db` (`docker.io/library/postgres:15-alpine`):**
+3. **`db` (`docker.io/library/postgres:16-alpine`):**
    - Đóng vai trò là Cơ sở dữ liệu quan hệ chính (RDBMS).
    - Lưu trữ toàn bộ siêu dữ liệu: thông tin tài liệu (`Document`), thẻ phân loại (`Tag`), người gửi (`Correspondent`), loại tài liệu (`DocumentType`), lịch sử tác vụ (`Task`), phân quyền người dùng và nhật ký hệ thống (`LogEntry`).
 4. **Hệ thống Lưu trữ (Persistent Volumes):**
@@ -271,7 +273,7 @@ Trong thực tế, bên trong thư viện `pikepdf` và `pdf2image` tồn tại 
 ## 4. Chi tiết 3 Luồng Dữ liệu (Data Flow) Cốt lõi của Hệ thống
 
 ### 4.1. Luồng 1: Tiêu thụ & OCR Tài liệu (Document Ingestion Pipeline Flow)
-Đây là luồng nghiệp vụ quan trọng nhất của hệ thống, đồng thời là **luồng mục tiêu chịu sự kiểm thử của chiến dịch Fuzz Testing**.
+Đây là luồng nghiệp vụ quan trọng của hệ thống. Nó là **luồng tham chiếu tích hợp**, không phải target fuzz trực tiếp trong S1.3: harness hiện tại chỉ gọi `TextDocumentParser` với MIME `text/plain`, không gọi `RasterAndPdfParser`, Tesseract, Redis hay PostgreSQL.
 
 ```mermaid
 sequenceDiagram
@@ -306,6 +308,8 @@ sequenceDiagram
 
 - **Điểm rủi ro cao đối với Fuzz Testing (Fuzz Surface):**
   - **Bước 8 & 9:** Thư viện `pdf2image` và `pikepdf` giải mã file nhị phân. Nếu tệp PDF bị cố tình làm méo mó các bảng đối tượng nhị phân, nó có thể kích hoạt lỗi phân vùng bộ nhớ (Segmentation Fault) hoặc lỗi đệ quy vô hạn trong bộ parser C++.
+
+- **Giới hạn S1.3:** các điểm rủi ro trên thuộc phạm vi kiểm thử tích hợp/OCR và cần một target riêng nếu đội muốn fuzz PDF/ảnh. Chúng không được tính là độ phủ của `tests/fuzzing/fuzz_parser.py` hiện tại.
 
 ---
 

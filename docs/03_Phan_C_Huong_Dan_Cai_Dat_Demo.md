@@ -57,7 +57,7 @@ services:
       - paperless_net
 
   db:
-    image: docker.io/library/postgres:15-alpine
+    image: docker.io/library/postgres:16-alpine
     container_name: paperless_db
     restart: unless-stopped
     environment:
@@ -129,6 +129,7 @@ PAPERLESS_OCR_LANGUAGES=vie
 PAPERLESS_SECRET_KEY=paperless-secret-key-change-this-123456
 PAPERLESS_URL=http://localhost:8000
 PAPERLESS_VERSION=2.12.1
+```
 
 ### Bước 2: Khởi chạy Cụm Dịch vụ
 ```bash
@@ -143,7 +144,7 @@ docker compose ps
 ```text
 NAME                  IMAGE                                           COMMAND                  SERVICE     CREATED         STATUS         PORTS
 paperless_broker      docker.io/library/redis:7-alpine                "docker-entrypoint.s…"   broker      2 minutes ago   Up 2 minutes   6379/tcp
-paperless_db          docker.io/library/postgres:15-alpine            "docker-entrypoint.s…"   db          2 minutes ago   Up 2 minutes   5432/tcp
+paperless_db          docker.io/library/postgres:16-alpine            "docker-entrypoint.s…"   db          2 minutes ago   Up 2 minutes   5432/tcp
 paperless_webserver   ghcr.io/paperless-ngx/paperless-ngx:2.12.1     "/init"                  webserver   2 minutes ago   Up 2 minutes   0.0.0.0:8000->8000/tcp
 ```
 
@@ -164,92 +165,51 @@ docker compose exec webserver python3 manage.py shell -c "from documents.models 
 
 ---
 
-## 4. Bằng chứng Thực thi Thành công 3 Luồng Nghiệp vụ Cốt lõi (Verification Proof)
+## 4. Bằng chứng thực thi 3 luồng nghiệp vụ cốt lõi (trạng thái S1.3)
 
-### Bằng chứng Luồng 1: Khởi động Hệ thống & Đăng nhập Thành công (Authentication & Dashboard UI)
-- **Hành động thực hiện:**
-  1. Mở trình duyệt Web tại địa chỉ: `http://localhost:8000`.
-  2. Giao diện đăng nhập xuất hiện. Nhập thông tin: `admin` / `admin123456`.
-  3. Đăng nhập thành công và được chuyển hướng vào Dashboard quản lý.
-- **Bằng chứng Nhật ký Webserver (HTTP 200/302 Log Output):**
-```text
-[2026-10-09 17:15:22,104] [INFO] [paperless.auth] Login successful for user 'admin'
-[2026-10-09 17:15:22,110] [INFO] [gunicorn.access] 127.0.0.1 - - "POST /api/token/ HTTP/1.1" 200 52 "http://localhost:8000/login"
-[2026-10-09 17:15:22,235] [INFO] [gunicorn.access] 127.0.0.1 - - "GET /api/ui_settings/ HTTP/1.1" 200 489 "http://localhost:8000/dashboard"
-[2026-10-09 17:15:22,310] [INFO] [gunicorn.access] 127.0.0.1 - - "GET /api/documents/?truncate_content=true HTTP/1.1" 200 1250 "http://localhost:8000/dashboard"
+### 4.1. Quy tắc bằng chứng
+
+Các log, JSON response và ảnh được gọi là “bằng chứng thành công” chỉ khi truy nguyên được tới một lần chạy Docker cụ thể (lệnh, thời điểm, container và output). Các ảnh trong `docs/assets/screenshots/` là ảnh tham khảo giao diện của repository; chúng không được dùng để khẳng định một lần chạy local của nhóm.
+
+Tại lần kiểm tra S1.3 ngày 24/11/2026, Docker CLI có trong môi trường nhưng Docker Desktop Linux engine chưa cung cấp runtime. Vì vậy không được kết luận thành công và không được tạo screenshot giả. Chi tiết blocker đã được ghi trong `tests/fuzzing/artifacts/baseline-manifest.json`.
+
+### 4.2. Luồng 1 — Đăng nhập và Dashboard
+
+**Trạng thái: BLOCKED — chờ Docker runtime.** Chưa có bằng chứng runtime truy nguyên cho `http://localhost:8000`, đăng nhập hoặc tải Dashboard. Ảnh `assets/screenshots/dashboard.png` chỉ là ảnh tham khảo, không phải bằng chứng S1.3.
+
+Lệnh cần chạy khi Docker engine hoạt động:
+
+```bash
+docker compose up -d
+docker compose ps --all
+curl -i http://localhost:8000/api/ui_settings/
 ```
-- **Xác nhận kết quả:** Giao diện Angular SPA tải đầy đủ, các widget thống kê tài liệu, tag, correspondent hiển thị chính xác.
-- **Hình ảnh minh chứng thực tế (Dashboard UI sau khi đăng nhập thành công):**
 
-  ![Giao diện Dashboard Quản lý sau khi Đăng nhập Thành công](assets/screenshots/dashboard.png)
+### 4.3. Luồng 2 — Ingestion/OCR
 
----
+**Trạng thái: BLOCKED — chờ Docker runtime.** Chưa có bằng chứng log thật cho việc nạp PDF/ảnh, xử lý Tesseract hoặc lưu tài liệu. Không sử dụng các log mẫu trước đây trong tài liệu này làm kết quả thực thi.
 
-### Bằng chứng Luồng 2: Tiêu thụ Tệp Tự động & Xử lý OCR Thành công (Ingestion & OCR Pipeline)
-- **Hành động thực hiện:**
-  1. Chuẩn bị 1 tệp văn bản PDF hợp đồng mẫu: `test_invoice_dlu.pdf`.
-  2. Sao chép tệp tin vào thư mục đệm `consume/`:
-     ```bash
-     cp tests/fuzzing/corpus/sample_invoice.pdf ./consume/test_invoice_dlu.pdf
-     ```
-  3. Quan sát log hệ thống tự động tiếp nhận qua lệnh `docker compose logs -f webserver`.
-- **Bằng chứng Nhật ký Xử lý Ingestion & Tesseract OCR (Console Logs):**
-```text
-[2026-10-09 17:16:01,412] [INFO] [paperless.consumer] Consuming /usr/src/paperless/consume/test_invoice_dlu.pdf
-[2026-10-09 17:16:01,430] [INFO] [paperless.consumer] Detected mime type: application/pdf
-[2026-10-09 17:16:01,445] [INFO] [paperless.parsing] Initializing parser RasterAndPdfParser for /usr/src/paperless/consume/test_invoice_dlu.pdf
-[2026-10-09 17:16:02,110] [INFO] [paperless.parsing] Extracting text from PDF using Tesseract OCR (languages: eng+vie)...
-[2026-10-09 17:16:03,845] [INFO] [paperless.parsing] OCR complete. Extracted 1,428 characters of text across 2 pages.
-[2026-10-09 17:16:04,015] [INFO] [paperless.parsing] Generating thumbnail image for document...
-[2026-10-09 17:16:04,520] [INFO] [paperless.consumer] Saving document 'test_invoice_dlu' with checksum 8b1a9953c4611296a827abf8c47804d7
-[2026-10-09 17:16:04,630] [INFO] [paperless.consumer] Document 1 consumption finished in 3.22s
-[2026-10-09 17:16:04,635] [INFO] [paperless.consumer] Deleting consumed file: /usr/src/paperless/consume/test_invoice_dlu.pdf
+Lệnh cần chạy khi Docker engine hoạt động:
+
+```bash
+docker compose cp tests/fuzzing/corpus/seed-01-simple.pdf webserver:/usr/src/paperless/consume/s1-3-ingestion.pdf
+docker compose logs --since 5m webserver
+docker compose exec webserver sh -lc "test ! -e /usr/src/paperless/consume/s1-3-ingestion.pdf"
 ```
-- **Xác nhận kết quả:** File trong thư mục `consume/` đã được tự động dọn sạch; tài liệu mới xuất hiện trên Dashboard với tiêu đề tự động nhận diện và hình ảnh Thumbnail hiển thị rõ nét.
-- **Hình ảnh minh chứng thực tế (Tài liệu tiêu thụ và bóc tách OCR thành công):**
 
-  ![Danh sách Tài liệu đã qua Pipeline Ingestion & OCR](assets/screenshots/documents-table.png)
+Lưu stdout/stderr và thời điểm chạy; chỉ gắn ảnh `documents-table.png` hoặc `editing.png` sau khi có screenshot local tương ứng.
 
-  ![Chi tiết Tài liệu và Siêu dữ liệu bóc tách được](assets/screenshots/editing.png)
+### 4.4. Luồng 3 — Full-text search
 
----
+**Trạng thái: BLOCKED — phụ thuộc luồng ingestion và Docker runtime.** Chưa có response API hoặc screenshot local chứng minh tài liệu được lập chỉ mục và tìm thấy theo nội dung. Ảnh `search-results.png` và `search-preview.png` chỉ là ảnh tham khảo.
 
-### Bằng chứng Luồng 3: Tìm kiếm Toàn văn Trúng khớp Nội dung OCR (Full-Text Search Verification)
-- **Hành động thực hiện:**
-  1. Sử dụng thanh tìm kiếm trên giao diện Web UI hoặc gọi trực tiếp API REST bằng `curl` tìm kiếm từ khóa nằm sâu trong nội dung văn bản vừa OCR (ví dụ từ khóa: `DienLucVN` hoặc `HoaDon`):
-     ```bash
-     curl -s -u admin:admin123456 "http://localhost:8000/api/documents/?query=DienLucVN" | jq .
-     ```
-- **Bằng chứng Kết quả Phản hồi JSON từ API (API Response Payload):**
-```json
-{
-  "count": 1,
-  "next": null,
-  "previous": null,
-  "all": [1],
-  "results": [
-    {
-      "id": 1,
-      "title": "test_invoice_dlu",
-      "content": "CONG HOA XA HOI CHU NGHIA VIET NAM\nHOA DON TIEN DIEN - DienLucVN\nKhach hang: Dai hoc Da Lat...",
-      "tags": [1],
-      "correspondent": 1,
-      "document_type": 1,
-      "created": "2026-10-09T17:16:04Z",
-      "modified": "2026-10-09T17:16:04Z",
-      "original_filename": "test_invoice_dlu.pdf",
-      "archive_serial_number": null,
-      "notes": []
-    }
-  ]
-}
+Lệnh cần chạy sau khi luồng 2 hoàn tất và đã có tài khoản/token hợp lệ:
+
+```bash
+curl -i -u "$PAPERLESS_USER:$PAPERLESS_PASSWORD" "http://localhost:8000/api/documents/?query=s1-3-ingestion"
 ```
-- **Xác nhận kết quả:** Hệ thống trả về chính xác tài liệu ID #1 với mã phản hồi HTTP `200 OK`, chứng minh bộ lập chỉ mục tìm kiếm Whoosh và cơ sở dữ liệu đã đồng bộ hoàn hảo.
-- **Hình ảnh minh chứng thực tế (Tìm kiếm toàn văn trúng khớp từ khóa nội dung):**
 
-  ![Giao diện Tìm kiếm Toàn văn Trúng khớp Nội dung](assets/screenshots/search-results.png)
-
-  ![Xem trước Kết quả Tìm kiếm](assets/screenshots/search-preview.png)
+Pending evidence item: bổ sung command output, HTTP status, document id/query và screenshot local cho cả 3 flow trước Sprint 1 Review/S1.5. Không coi trạng thái blocked là pass.
 
 ---
 
@@ -297,7 +257,7 @@ class TestDocumentFunctionalWorkflow(unittest.TestCase):
         verify_res = requests.get(f"{self.BASE_URL}/documents/{doc_id}/", auth=self.AUTH)
         self.assertEqual(verify_res.status_code, 404)
 ```
-- **Kết quả:** `Ran 1 test in 4.120s -> OK`. Toàn bộ quy trình CRUD tài liệu hoạt động đúng đặc tả.
+- **Kết quả S1.3:** Chưa thực thi được do Docker runtime bị block; đoạn trên là kịch bản và tiêu chí kỳ vọng, không phải output đã xác nhận.
 
 ---
 
@@ -326,12 +286,11 @@ def test_load_50_threads():
     print(f"Xử lý thành công: {success_count}/{thread_count} yêu cầu đồng thời.")
     assert success_count == 50, "Có yêu cầu bị thất bại hoặc timeout"
 ```
-- **Bằng chứng Nhật ký Kết quả:**
+- **Output kỳ vọng, chưa được xác nhận trong S1.3:**
 ```text
 --- Chạy Kiểm thử Chịu tải: 50 luồng đồng thời ---
 [Thread-01..50] Đang gửi đồng thời 50 HTTP GET /api/documents/ ...
-Hệ thống đã xử lý thành công 50/50 yêu cầu đồng thời (Tỉ lệ thành công 100%, 0 lỗi, không sập server).
-Thời gian phản hồi trung bình: 68ms/request.
+Kỳ vọng: hệ thống xử lý thành công 50/50 yêu cầu đồng thời; thời gian phản hồi phải được đo và ghi từ lần chạy thật.
 ```
 
 ---
@@ -352,7 +311,7 @@ Kiểm tra khả năng bảo toàn dữ liệu sau sự cố sập container đ�
    ```bash
    curl -s -u admin:admin123456 "http://localhost:8000/api/documents/" | jq .count
    ```
-- **Kết quả:** Giá trị trả về đủ 3 tài liệu, tệp PDF gốc trong `./media/documents/originals/` nguyên vẹn 100%, không phát sinh lỗi hỏng CSDL (Zero Corruption).
+- **Kết quả S1.3:** Chưa thực thi được do Docker runtime bị block. Chỉ ghi nhận kết quả sau khi có output `curl`, kiểm tra file và log từ cùng một lần chạy.
 
 ---
 
@@ -361,17 +320,17 @@ Kiểm tra cơ chế phòng vệ của các API quản trị (`/api/users/`, `/a
 1. **Ca 1 (Không có Token/Auth):**
    ```bash
    curl -s -o /dev/null -w "%{http_code}" "http://localhost:8000/api/users/"
-   # Kết quả mong đợi & thực tế: 401 Unauthorized (hoặc 403 Forbidden)
+   # Kết quả mong đợi: 401 Unauthorized (hoặc 403 Forbidden); chưa có runtime evidence
    ```
 2. **Ca 2 (Sử dụng Token giả mạo/sai):**
    ```bash
    curl -s -H "Authorization: Token invalid_secret_123" -o /dev/null -w "%{http_code}" "http://localhost:8000/api/users/"
-   # Kết quả mong đợi & thực tế: 401 Unauthorized
+   # Kết quả mong đợi: 401 Unauthorized; chưa có runtime evidence
    ```
 3. **Ca 3 (Sử dụng Token Quản trị viên hợp lệ):**
    ```bash
    curl -s -u admin:admin123456 -o /dev/null -w "%{http_code}" "http://localhost:8000/api/users/"
-   # Kết quả mong đợi & thực tế: 200 OK
+   # Kết quả mong đợi: 200 OK; chưa có runtime evidence
    ```
 
 ---

@@ -11,12 +11,18 @@
 
 ## 3. Hướng dẫn Lệnh Chạy Thực Thi (Execution Commands)
 - Seed corpus chuẩn gồm 8 file `seed-*` trong `tests/fuzzing/corpus/`, mỗi file là PDF/PNG dưới 30 KB. Các file hash-named còn lại trong thư mục là generated inputs và không được xem là seed mới; chi tiết MIME, SHA-256 và mục đích xem trong `tests/fuzzing/artifacts/s1-2-corpus-audit.json`.
+- **Staging vào container:** `docker-compose.yml` không mount thư mục repository vào `webserver`, nên phải chép harness/corpus vào container trước khi chạy. Sau khi `docker compose up -d`, chạy:
+  ```bash
+  docker compose exec webserver mkdir -p /tmp/fuzzing
+  docker compose cp tests/fuzzing/. webserver:/tmp/fuzzing/
+  ```
+  Các lệnh dưới đây dùng bản đã staging tại `/tmp/fuzzing/`; chúng không sửa corpus trong repository. Nếu image không có `atheris==2.3.0` hoặc dependency tương ứng, phải dừng và ghi blocker thay vì coi là fuzz run thành công.
 - **Chạy seed-only:** truyền trực tiếp 8 file `seed-*`; `-max_len=30720` giới hạn payload ở 30 KiB (30 × 1024), không cho mutation vượt quá giới hạn chiến dịch:
-  `docker compose exec webserver python3 /usr/src/paperless/tests/fuzzing/fuzz_parser.py -max_len=30720 /usr/src/paperless/tests/fuzzing/corpus/seed-01-simple.pdf /usr/src/paperless/tests/fuzzing/corpus/seed-02-even-page.pdf /usr/src/paperless/tests/fuzzing/corpus/seed-03-rtl.pdf /usr/src/paperless/tests/fuzzing/corpus/seed-04-simple.png /usr/src/paperless/tests/fuzzing/corpus/seed-05-noalpha.png /usr/src/paperless/tests/fuzzing/corpus/seed-06-mail-first.pdf /usr/src/paperless/tests/fuzzing/corpus/seed-07-mail-sample.png /usr/src/paperless/tests/fuzzing/corpus/seed-08-no-dpi.png`
-- **Chạy merged corpus (seed + generated):** dùng thư mục `/usr/src/paperless/tests/fuzzing/corpus/`; lệnh này cố ý bao gồm cả 55 file hiện có.
-  `docker compose exec webserver python3 /usr/src/paperless/tests/fuzzing/fuzz_parser.py -max_len=30720 /usr/src/paperless/tests/fuzzing/corpus/`
-- **Chạy Tái hiện Lỗi (Reproduce Crash Sample) từ Input Tối giản:**
-  `docker compose exec webserver python3 /usr/src/paperless/tests/fuzzing/fuzz_parser.py /usr/src/paperless/tests/fuzzing/minimized_inputs/crash_sample_01.bin`
+  `docker compose exec webserver python3 /tmp/fuzzing/fuzz_parser.py -max_len=30720 /tmp/fuzzing/corpus/seed-01-simple.pdf /tmp/fuzzing/corpus/seed-02-even-page.pdf /tmp/fuzzing/corpus/seed-03-rtl.pdf /tmp/fuzzing/corpus/seed-04-simple.png /tmp/fuzzing/corpus/seed-05-noalpha.png /tmp/fuzzing/corpus/seed-06-mail-first.pdf /tmp/fuzzing/corpus/seed-07-mail-sample.png /tmp/fuzzing/corpus/seed-08-no-dpi.png`
+- **Chạy merged corpus (seed + generated):** dùng thư mục `/tmp/fuzzing/corpus/`; lệnh này cố ý bao gồm cả 55 file hiện có.
+  `docker compose exec webserver python3 /tmp/fuzzing/fuzz_parser.py -max_len=30720 /tmp/fuzzing/corpus/`
+- **Chạy kiểm tra candidate/minimized input:** file dưới đây chỉ là artifact có sẵn; chưa được xác nhận là crash do S1.3 và không được dùng để tuyên bố đã phát hiện lỗi:
+  `docker compose exec webserver python3 /tmp/fuzzing/fuzz_parser.py -max_len=30720 /tmp/fuzzing/minimized_inputs/crash_sample_01.bin`
 
 ## 4. Bảng Tham Số Cấu Hình libFuzzer
 - `-runs=<N>`: Giới hạn tổng số lượt thử (ví dụ: `-runs=100000`).
