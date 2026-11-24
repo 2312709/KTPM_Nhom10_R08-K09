@@ -3,7 +3,8 @@
   "task": "S1.4",
   "recorded_at": "2026-11-24T16:00:00+07:00",
   "purpose": "Bounded integration and documentation audit for the existing fuzzing corpus and documents A-E.",
-  "repository_head_at_audit": "0e445dd5de9471f46b7c60cc4f32bfa7ea1b8872",
+  "repository_head_before_s1_4_changes": "0e445dd5de9471f46b7c60cc4f32bfa7ea1b8872",
+  "repository_head_at_audit": "badf4f745",
   "change_scope": {
     "corpus_files_modified": false,
     "corpus_counts": {"total": 55, "seed": 8, "generated": 47},
@@ -11,7 +12,7 @@
       "docs/05_Phan_E_Thiet_Ke_Fuzz_Target_Corpus.md",
       "tests/fuzzing/artifacts/s1-4-verification.json"
     ],
-    "reason": "Aligned Part E execution paths with the existing /tmp/fuzzing staging procedure; no other documentation gap remained."
+    "reason": "Aligned Part E execution paths with the existing /tmp/fuzzing staging procedure; no additional gap was detected by the bounded checks."
   },
   "checks": {
     "corpus_count_and_seed_hashes": "PASS",
@@ -21,9 +22,9 @@
     "parser_target_and_import_precedence": "PASS",
     "max_len_30720": "PASS",
     "expected_exceptions": "PASS",
-    "paths_and_staging_commands": "PASS",
+    "paths_and_staging_commands": "STATIC_COMMAND_PATH_VALIDATION",
     "input_preconditions_invariants": "PASS",
-    "diagram_and_runtime_evidence_status": "PASS",
+    "diagram_and_runtime_evidence_status": "STATIC_DOCUMENTATION_CHECK; runtime evidence BLOCKED",
     "version_and_commit_claims": "PASS",
     "json_validation": "PASS",
     "git_diff_check": "PASS"

@@ -32,7 +32,7 @@ Payload rỗng hiện được `TestOneInput` bỏ qua trước khi khởi tạo
 1. Chạy trong môi trường dự án đã khóa phiên bản; tài liệu dự án yêu cầu Python 3.11+, Atheris 2.3.0, Django, Pillow và Docker Engine.
 2. Django settings được cấu hình; thư mục scratch của Paperless-ngx có thể ghi được.
 3. Pillow và cấu hình font/codec WebP có thể tạo thumbnail; vùng lưu tệp tạm đủ dung lượng.
-4. Thư mục corpus tồn tại và có thể đọc được bởi container `webserver`.
+4. Thư mục corpus tồn tại; sau khi hoàn tất bước staging, bản sao tại `/tmp/fuzzing/corpus/` phải đọc được bởi container `webserver`.
 5. Mỗi seed ban đầu là PDF hoặc PNG theo chữ ký định dạng và có kích thước dưới 30 KB. Đầu vào do fuzzer sinh sau đó bị giới hạn bằng `-max_len`.
 6. Chiến dịch chạy trong môi trường thử nghiệm cô lập, có giới hạn thời gian/tài nguyên; không dùng tài liệu thật hoặc dữ liệu nhạy cảm.
 
@@ -101,7 +101,16 @@ docker compose exec webserver python3 /tmp/fuzzing/fuzz_parser.py \
   /tmp/fuzzing/corpus/seed-08-no-dpi.png
 ```
 
-Để chạy merged corpus (8 seed + 47 generated input), dùng riêng đường dẫn thư mục đã stage: `/tmp/fuzzing/corpus/`. Hai chế độ chỉ tham chiếu file hiện có; không tạo bản sao seed hay viết lại generated input.
+Để chạy merged corpus (8 seed + 47 generated input), dùng đầy đủ lệnh sau với thư mục đã stage. Lệnh này truyền cả 8 seed và 47 generated input hiện có trong `/tmp/fuzzing/corpus/`:
+
+```bash
+docker compose exec webserver python3 /tmp/fuzzing/fuzz_parser.py \
+  -max_total_time=1800 \
+  -max_len=30720 \
+  /tmp/fuzzing/corpus/
+```
+
+Hai chế độ chỉ tham chiếu file hiện có; không tạo bản sao seed hay viết lại generated input.
 
 Ghi nhận phiên chạy riêng: thời điểm bắt đầu/kết thúc, commit đang kiểm thử, lệnh và tham số, trạng thái container, lượt chạy/coverage do Atheris báo cáo, CPU/bộ nhớ nếu theo dõi được, cùng mọi crash/timeout/artifact. Chỉ kết luận ổn định trong phạm vi target, corpus và cấu hình đã chạy; không diễn giải việc không có crash thành bằng chứng tuyệt đối về độ an toàn.
 
