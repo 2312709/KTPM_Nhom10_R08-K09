@@ -7,6 +7,7 @@
     "remote": "https://github.com/2312709/KTPM_Nhom10_R08-K09.git",
     "branch": "2312688_DuongVanMinh",
     "commit": "169b8f2b1c6b0eb34065f18a20a79d5483cbff22",
+    "commit_role": "pre-S1.1 implementation baseline; this is not the later S1.1 documentation commit",
     "commit_source": "git rev-parse HEAD",
     "working_tree_at_recording": "dirty",
     "dirty_files_outside_task": [
@@ -18,6 +19,12 @@
     "release_tag": "v2.12.1",
     "docker_image": "ghcr.io/paperless-ngx/paperless-ngx:2.12.1",
     "source_version_in_repository": "3.2.1",
+    "source_version_evidence": {
+      "file": "src/paperless/version.py",
+      "line": 3,
+      "command": "Get-Content src/paperless/version.py -TotalCount 5",
+      "observed_line": "__version__: Final[tuple[int, int, int]] = (3, 2, 1)"
+    },
     "upstream_tag_commit_declared_by_readme": "5f416a2b3478bd06569b0fa0d27cb0bb03ef0ecb",
     "upstream_tag_commit_verification": "not_verified_locally; no matching local tag/ref was found",
     "fuzz_dependency": "atheris==2.3.0",
@@ -37,6 +44,13 @@
       "db": "docker.io/library/postgres:16-alpine",
       "webserver": "ghcr.io/paperless-ngx/paperless-ngx:2.12.1",
       "seed-samples": "alpine"
+    },
+    "worker_service_declared": false,
+    "worker_architecture_mapping": {
+      "requested_check": "worker",
+      "compose_mapping": "No separate worker service is declared in docker-compose.yml.",
+      "actual_mapping": "The webserver image provides the internal task-queue/consumer/scheduler processes; repository service definitions are scripts/paperless-task-queue.service, scripts/paperless-consumer.service, and scripts/paperless-scheduler.service.",
+      "runtime_verification": "blocked until Docker Desktop Linux engine is running"
     },
     "validation": {
       "command": "docker compose config --quiet",
@@ -73,6 +87,7 @@
     {"name": "seed-07-mail-sample.png", "bytes": 7057, "sha256": "FD9F82D721FD3BC6A77ED821D479E39BF8DCA939FFC1C37D7FCBFFF152B094AC"},
     {"name": "seed-08-no-dpi.png", "bytes": 6980, "sha256": "9203F9EC9274506FB8D968F5D148F916EC3528EF5434A883EC01D2BAE69C1D6D"}
   ],
+  "hash_convention": "SHA-256 values are recorded as uppercase hexadecimal; the repository commit is lowercase Git hex.",
   "board_and_backlog": {
     "status": "not verifiable from repository",
     "ruling": "No Trello/Jira/Discord board was available through this workspace. Sprint Goal and task ownership remain in the implementation plan; the team must record the board link and owners externally before Sprint 1 review."

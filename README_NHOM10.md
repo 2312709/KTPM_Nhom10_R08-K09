@@ -2,7 +2,7 @@
 **Khoa Công nghệ Thông tin – Trường Đại học Đà Lạt**  
 **Môn học:** Kiểm thử Phần mềm (Software Testing)  
 **Giảng viên hướng dẫn:** ThS. Nguyễn Thế Lâm  
-**Nhóm thực hiện:** Nhóm 10 | **Nhánh làm việc:** `nhom10-qa-fuzzing`  
+**Nhóm thực hiện:** Nhóm 10 | **Nhánh làm việc hiện tại:** `2312688_DuongVanMinh`
 
 > 🔔 **Đây là thư mục gốc duy nhất (Root SUT) của toàn bộ dự án kiểm thử.**  
 > Tất cả tài liệu báo cáo, mã kiểm thử, cấu hình Docker và corpus đều nằm trong thư mục này.
@@ -21,8 +21,10 @@
 | **Python** | `3.11+` |
 | **Fuzz Engine** | `atheris==2.3.0` (dựa trên LLVM libFuzzer) |
 
-Baseline S1.1 và kết quả kiểm tra cấu hình/runtime được lưu tại
+Tên `nhom10-qa-fuzzing` là alias lịch sử trong một số tài liệu; branch hiện tại cần dùng là `2312688_DuongVanMinh`. Baseline S1.1 và kết quả kiểm tra cấu hình/runtime được lưu tại
 [`tests/fuzzing/artifacts/baseline-manifest.json`](tests/fuzzing/artifacts/baseline-manifest.json).
+Kế hoạch/ownership repository-visible của Sprint 1 nằm tại
+[`tests/fuzzing/artifacts/sprint-1-backlog.md`](tests/fuzzing/artifacts/sprint-1-backlog.md).
 
 ---
 
@@ -83,7 +85,9 @@ docker compose up -d
 
 ### Bước 3: Kiểm tra và truy cập
 ```bash
-# Kiểm tra trạng thái container (broker, db, webserver và seed-samples)
+# Kiểm tra trạng thái container (broker, db, webserver và seed-samples).
+# Compose không khai báo service worker riêng: task queue/consumer/scheduler
+# chạy bên trong image webserver; xem baseline manifest để biết mapping.
 docker compose ps
 
 # Tạo tài khoản quản trị viên lần đầu

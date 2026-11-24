@@ -150,3 +150,48 @@ This report is an additional SDD process artifact and is committed separately fr
 
 - Implementation commit: `c901887055904d5ec26e0b8d5f9fa5eba1863835` — `docs(fuzzing): record Sprint 1 baseline`
 - Report commit: created separately after this report is verified.
+
+## Fix Round 1 — Reviewer Findings
+
+### Findings addressed
+
+1. Added `tests/fuzzing/artifacts/sprint-1-backlog.md` as a repository-visible planning artifact. It records the Sprint Goal, Day 1 checklist, and Owner A/B/C/D assignments without claiming that Trello/Jira/Discord exists.
+2. Updated `README_NHOM10.md` to document `2312688_DuongVanMinh` as the current branch and explicitly retain `nhom10-qa-fuzzing` only as a historical alias.
+3. Documented in both the manifest and README that Compose intentionally declares no separate `worker` service. The requested worker check maps to the task-queue/consumer/scheduler processes provided inside the `webserver` image, with the corresponding repository service files listed.
+4. Added source evidence for `source_version_in_repository` in the manifest: `src/paperless/version.py:3`, command `Get-Content src/paperless/version.py -TotalCount 5`, and the observed version line.
+5. Clarified that the manifest commit is the pre-S1.1 implementation baseline and documented the SHA convention: corpus SHA-256 values use uppercase hexadecimal; Git commit SHA uses lowercase hexadecimal.
+
+### Files changed in fix round 1
+
+- `tests/fuzzing/artifacts/sprint-1-backlog.md` — added repository-visible Sprint 1 planning and ownership record.
+- `README_NHOM10.md` — corrected current branch wording and documented worker architecture mapping.
+- `tests/fuzzing/artifacts/baseline-manifest.json` — added baseline role, source-version evidence, worker mapping, and hash convention.
+- This report — appended this fix-round record.
+
+### Focused verification
+
+Command:
+
+    $ErrorActionPreference='Stop'
+    # Parse baseline JSON; verify all manifest seed files and SHA-256 values;
+    # verify worker=false and version evidence path/line; verify backlog owners;
+    # run docker compose config --quiet; check README tokens; run git diff --check
+
+Exact output:
+
+    ---MANIFEST/CORPUS---
+    manifest_json=valid
+    seed_hashes=8/8 pass
+    worker_mapping=explicit no separate Compose service
+    source_version_evidence=src/paperless/version.py:3
+    ---BACKLOG---
+    backlog=Owner A/B/C/D + Sprint Goal + Day 1 pass
+    ---COMPOSE---
+    compose_config_exit=0
+    ---README---
+    README_branch_alias_and_worker_tokens=pass
+    ---DIFF---
+    warning: in the working copy of 'tests/fuzzing/artifacts/baseline-manifest.json', LF will be replaced by CRLF the next time Git touches it
+    diff_check_exit=0
+
+No fuzz campaign, Docker startup, source-code change, or unrelated-file change was made in this fix round.
