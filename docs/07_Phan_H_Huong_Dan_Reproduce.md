@@ -14,11 +14,11 @@ Nhằm đảm bảo tính xác định (Determinism), tránh hiện tượng tr�
 | Thông số / Thuộc tính | Giá trị Khóa cứng (Pinned Values) | Ghi chú & Mục đích |
 | :--- | :--- | :--- |
 | **Kho mã nguồn gốc (Upstream Repo)** | `https://github.com/paperless-ngx/paperless-ngx.git` | Mã nguồn Paperless-ngx chính thức (Tag `v2.12.1`). |
-| **Kho mã nguồn kiểm thử của Nhóm 10** | `https://github.com/2312709/KTPM_Nhom10_R08-K09.git` | Branch: `nhom10-qa-fuzzing` (Chứa toàn bộ mã nguồn, Docker, docs A-H, tests/fuzzing). |
+| **Kho mã nguồn kiểm thử của Nhóm 10** | `https://github.com/2312709/KTPM_Nhom10_R08-K09.git` | Branch hiện tại: `2312688_DuongVanMinh` (chứa mã nguồn, Docker, docs A-H và `tests/fuzzing`). Tên `nhom10-qa-fuzzing` chỉ là alias lịch sử. |
 | **Thẻ phát hành cố định (Release Tag)** | `v2.12.1` | Phiên bản phát hành ổn định (Production Stable). |
-| **Mã băm Commit cố định (Commit SHA)** | `5f416a2b3478bd06569b0fa0d27cb0bb03ef0ecb` | Commit SHA của Tag `v2.12.1` upstream. |
-| **Hình ảnh Docker Base** | `ghcr.io/paperless-ngx/paperless-ngx:2.12.1` | Docker image nền, kết hợp mount trực tiếp `./src`. |
-| **Môi trường Python & Thư viện Fuzzing** | `Python 3.11+`, `atheris==2.3.0`, `pikepdf==8.15.1`, `pillow==10.3.0` | Khóa môi trường thực thi bộ Fuzz Target. |
+| **Mã băm Commit cố định (Commit SHA)** | `5f416a2b3478bd06569b0fa0d27cb0bb03ef0ecb` | SHA upstream được khai báo cho tag `v2.12.1`; chưa xác minh cục bộ. Commit baseline của repository nhóm nằm trong `tests/fuzzing/artifacts/baseline-manifest.json`. |
+| **Hình ảnh Docker Base** | `ghcr.io/paperless-ngx/paperless-ngx:2.12.1` | Image runtime của Compose; Compose không mount trực tiếp `./src` hoặc `tests/fuzzing`, nên phải staging bằng `docker compose cp`. |
+| **Môi trường Python & Thư viện Fuzzing** | `Python >=3.11`, `atheris==2.3.0` | `atheris` được cài trong `Dockerfile.fuzz`; không khẳng định các pin `pikepdf`/`pillow` cũ khi image runtime chưa được kiểm tra. |
 
 ---
 
@@ -28,7 +28,7 @@ Tài liệu này được thiết kế để bất kỳ ai (Giảng viên, Đán
 
 ```mermaid
 graph TD
-    Step1["1. Chuẩn bị Máy sạch<br/>(Git, Docker Engine, Compose)"] --> Step2["2. Clone Repository Kiểm thử<br/>git clone -b nhom10-qa-fuzzing ..."]
+    Step1["1. Chuẩn bị Máy sạch<br/>(Git, Docker Engine, Compose)"] --> Step2["2. Clone Repository Kiểm thử<br/>git clone -b 2312688_DuongVanMinh ..."]
     Step2 --> Step3["3. Khởi chạy Hệ thống Container<br/>docker compose up -d"]
     Step3 --> Step4["4. Kiểm tra Trạng thái<br/>docker compose ps"]
     Step4 --> Step5["5. Tái hiện Kiểm thử Fuzzing<br/>Chạy Fuzz Target với Minimized Inputs"]
@@ -40,7 +40,7 @@ Trên máy sạch (đã cài Git và Docker Desktop/Docker Engine), mở Termina
 
 ```bash
 # Clone repository của nhóm tại nhánh kiểm thử chính thức
-git clone -b nhom10-qa-fuzzing https://github.com/2312709/KTPM_Nhom10_R08-K09.git paperless-ngx-fuzzing
+git clone -b 2312688_DuongVanMinh https://github.com/2312709/KTPM_Nhom10_R08-K09.git paperless-ngx-fuzzing
 
 # Di chuyển vào thư mục dự án
 cd paperless-ngx-fuzzing
@@ -68,10 +68,13 @@ docker compose up -d
 ```bash
 docker compose ps
 ```
-*Kết quả hiển thị trạng thái `Up`:*
-- `paperless_broker` (Up - port 6379)
-- `paperless_db` (Up - port 5432)
-- `paperless_webserver` (Up - port 8000)
+*Kết quả cần đối chiếu khi Docker runtime khả dụng:*
+- service `broker` — Redis, không publish port host
+- service `db` — PostgreSQL, không publish port host
+- service `webserver` — Paperless API/UI tại `http://localhost:8000`
+- service `seed-samples` — job Alpine chạy một lần rồi có thể ở trạng thái `Exited (0)`
+
+Tên service dùng trong lệnh là `broker`, `db`, `webserver`, `seed-samples`; tên container cố định tương ứng là `paperless-broker`, `paperless-db`, `paperless-webserver`, `paperless-seed`.
 
 *Truy cập giao diện Web để kiểm chứng:* Mở trình duyệt tại `http://localhost:8000`.
 
@@ -80,46 +83,40 @@ docker compose ps
 ## 3. Quy trình Tái Lập Chiến dịch Fuzz Testing & Tái Hiện Lỗi (Defect Reproduction)
 
 ### 3.1. Chạy lại Toàn bộ Chiến dịch Fuzzing Tự động (Regression Fuzz Run)
-Để kiểm tra tính ổn định của bộ giải mã tệp (Parser) với tập dữ liệu mầm (Seed Corpus) ban đầu:
+Để kiểm tra bounded target hiện tại `TextDocumentParser`, trước tiên phải staging harness/corpus vì Compose không mount repository vào `webserver`:
 
 ```bash
-# Chạy Fuzz Harness bên trong môi trường container với bộ Seed Corpus
-docker compose exec webserver python3 -m tests.fuzzing.fuzz_parser /usr/src/paperless/tests/fuzzing/corpus/
+# Chạy sau khi stack đã sẵn sàng; không sửa corpus trong repository
+docker compose exec webserver mkdir -p /tmp/fuzzing
+docker compose cp tests/fuzzing/. webserver:/tmp/fuzzing/
+# Seed-only: tám file seed-* đã audit, giới hạn chiến dịch 30 KiB
+docker compose exec webserver python3 /tmp/fuzzing/fuzz_parser.py -max_len=30720 /tmp/fuzzing/corpus/seed-01-simple.pdf /tmp/fuzzing/corpus/seed-02-even-page.pdf /tmp/fuzzing/corpus/seed-03-rtl.pdf /tmp/fuzzing/corpus/seed-04-simple.png /tmp/fuzzing/corpus/seed-05-noalpha.png /tmp/fuzzing/corpus/seed-06-mail-first.pdf /tmp/fuzzing/corpus/seed-07-mail-sample.png /tmp/fuzzing/corpus/seed-08-no-dpi.png
+# Merged corpus tùy chọn: 8 seed + 47 generated = 55 file
+docker compose exec webserver python3 /tmp/fuzzing/fuzz_parser.py -max_len=30720 /tmp/fuzzing/corpus/
 ```
 
-- **Kết quả mong đợi:** 
-  - Fuzzer thực thi với tốc độ trung bình **500 - 1.200 exec/sec**.
-  - Không phát sinh crash đột ngột với các tệp chuẩn trong Corpus ban đầu.
-  - Các tệp lỗi nhẹ được bộ parser bắt đúng `ParseError` và xử lý an toàn.
+- **Kết quả cần ghi sau runtime:** lưu raw log, exit code, thời gian chạy và checksum theo `tests/fuzzing/artifacts/s2-2-campaign-metrics-schema.json`. Hiện Docker engine không khả dụng, nên chưa có exec/sec, crash count, coverage hay kết luận zero-crash nào được xác nhận.
+- Harness thử import `paperless_text.parsers.TextDocumentParser` trước, rồi fallback sang `paperless.parsers.text.TextDocumentParser`; input được ghi thành file tạm và truyền với MIME `text/plain`.
 
 ---
 
 ### 3.2. Tái hiện Lỗi Crash Độc lập (100% Deterministic Crash Reproduction)
 Để kiểm chứng một ca lỗi (Crash / Defect) cụ thể đã được ghi nhận trong Báo cáo Phần G mà không cần phải chờ Fuzzer chạy hàng triệu lượt:
 
-1. **Sử dụng tệp tin gây sập đã được rút gọn tối giản (Minimized Crash Input):**
-   Tệp tin nằm tại: [`tests/fuzzing/minimized_inputs/crash_sample_01.bin`](file:///d:/KTPM/KTPM_Nhom10_R08-K09/tests/fuzzing/minimized_inputs/crash_sample_01.bin)
+1. **Candidate hiện có (chưa xác minh):**
+   Tệp inventory nằm tại [`tests/fuzzing/minimized_inputs/crash_sample_01.bin`](../tests/fuzzing/minimized_inputs/crash_sample_01.bin). S2.3/S2.5 phân loại file 305 byte này là `UNVERIFIED_CANDIDATE_INVENTORY_ONLY`, không phải crash đã xác nhận.
 
 2. **Thực thi lệnh kiểm tra tái hiện:**
    ```bash
-   docker compose exec webserver python3 -c "
-   from pathlib import Path
-   from paperless.parsers.tesseract import RasterAndPdfParser
-
-   crash_file = Path('/usr/src/paperless/tests/fuzzing/minimized_inputs/crash_sample_01.bin')
-   parser = RasterAndPdfParser(logging_group='fuzz.reproduce')
-   print('--> Nạp tệp gây sập vào parser...')
-   try:
-       parser.parse(crash_file, 'application/pdf')
-   except Exception as e:
-       print('--> Bắt được ngoại lệ:', type(e), e)
-       import traceback
-       traceback.print_exc()
-   "
+   # Đây là contract/pseudocode, chưa chạy vì harness hiện không có single-input replay.
+   # Candidate phải được hash trước, wrapper gọi TestOneInput(candidate_bytes),
+   # có timeout 60 giây và lưu stdout/stderr/exit code riêng.
+   docker compose cp tests/fuzzing/minimized_inputs/crash_sample_01.bin webserver:/tmp/fuzzing/candidate.bin
    ```
 
 3. **Quan sát kết quả tái hiện:**
-   - Hệ thống tái hiện chính xác Stack Trace được ghi nhận tại Báo cáo Phần G (ví dụ: `pikepdf._qpdf.PdfError`), chứng minh lỗi hoàn toàn có khả năng tái lập độc lập trên mọi môi trường chuẩn.
+   - Chỉ đánh dấu `VERIFIED_REPRODUCED` khi wrapper candidate-specific tạo được exit code/stack trace có provenance. Không được suy diễn `NOT_OBSERVED`, `PENDING_RUNTIME` hoặc lỗi khi copy thành zero crash.
+   - Quy trình bounded replay, hash và disposition đầy đủ nằm tại [`s2-3-crash-triage.json`](../tests/fuzzing/artifacts/s2-3-crash-triage.json); RCA hiện tại là source-grounded và `NO_VERIFIED_CRASH` tại [`s2-5-root-cause-analysis.json`](../tests/fuzzing/artifacts/s2-5-root-cause-analysis.json).
 
 ---
 
@@ -127,12 +124,12 @@ docker compose exec webserver python3 -m tests.fuzzing.fuzz_parser /usr/src/pape
 
 Áp dụng phương pháp luận gỡ rối và truy vết căn nguyên chuẩn từ **Bài thực hành 1 & Bài thực hành 2**:
 
-| Tiêu chí phân tích | Chi tiết Ca lỗi DEF-01 (Crash khi xử lý PDF hỏng XRef Table) |
+| Tiêu chí phân tích | Trạng thái hiện tại của candidate/parser target |
 | :--- | :--- |
-| **Mô tả Hỏng hóc quan sát được (Failure)** | **Console / Celery Worker Crash:** Khi đưa tệp PDF bị lỗi bảng chỉ mục tham chiếu chéo (XRef Table) vào xử lý, tiến trình Celery Task bị thoát bất thường với mã lỗi thoát `Process exited abnormally (Exit Code 1)`. Tác vụ ingestion bị đánh dấu `FAILURE`, người dùng không nhận được thông báo lỗi thân thiện. |
-| **Sai lệch trạng thái hệ thống (State Error)** | **Ngoại lệ cấp thấp thoát ra ngoài tầm kiểm soát:** Thư viện C++ QPDF ném ngoại lệ `pikepdf._qpdf.PdfError: trailer not found`. Đối tượng kết quả bóc tách `document` không được khởi tạo, luồng điều khiển của `Consumer` bị ngắt quãng trước khi vào khối dọn dẹp tài nguyên (Resource Cleanup). |
-| **Khiếm khuyết trong mã nguồn (Fault)** | **Thiếu khối xử lý ngoại lệ đặc thù trong `RasterAndPdfParser`:** Tại `src/paperless/parsers/tesseract.py:L142`, lệnh gọi `pikepdf.open()` chỉ được bọc chung hoặc thiếu bắt ngoại lệ `(pikepdf.PdfError, pikepdf.DataDecodingError)` để ánh xạ về ngoại lệ chuẩn `documents.parsers.ParseError`. |
-| **Đề xuất khắc phục (Remediation)** | Bổ sung khối bắt ngoại lệ cục bộ quanh lời gọi `pikepdf.open()` và chuyển đổi thành `raise ParseError(f"Corrupted PDF structure: {e}") from e`. |
+| **Mô tả Hỏng hóc quan sát được (Failure)** | Chưa có failure runtime đã xác minh. `crash_sample_01.bin` chỉ là candidate inventory 305 byte; Docker runtime và candidate-specific replay chưa chạy. |
+| **Sai lệch trạng thái hệ thống (State Error)** | `NOT_OBSERVED`: chưa có stack trace, exit code, ingestion record hoặc worker failure được thu từ runtime. Không diễn giải trạng thái này thành zero crash. |
+| **Khiếm khuyết trong mã nguồn (Fault)** | Chưa thiết lập fault cho candidate. Target hiện tại là `TextDocumentParser` tại `src/paperless/parsers/text.py`; source-grounded behavior (decode/BOM/NUL/thumbnail) được ghi tại `tests/fuzzing/artifacts/s2-5-root-cause-analysis.json`. |
+| **Đề xuất khắc phục (Remediation)** | Không sửa source khi chưa có reproduced failure. Nếu runtime xác minh crash, giữ input/log/hash, trích xuất stack bounded, deduplicate theo error mechanism + call-stack hash rồi mới mở ticket/remediation. |
 
 ---
 
@@ -142,20 +139,43 @@ Dựa trên nguyên tắc xây dựng bộ kiểm thử hồi quy trong **Bài t
 
 | Mã Test ID | Tệp đầu vào (Input File) | Mục tiêu kiểm định (Verification Goal) | Kết quả kỳ vọng (Expected Invariant) |
 | :---: | :--- | :--- | :--- |
-| **TC_REG_01** | `corpus/sample_simple.pdf` | Kiểm tra tài liệu PDF đơn giản 1 trang chuẩn ISO. | Xử lý OCR thành công, trích xuất text, HTTP 200. |
-| **TC_REG_02** | `corpus/sample_invoice.pdf` | Kiểm tra tài liệu 2 trang chứa văn bản và bảng biểu. | OCR đầy đủ 2 trang, sinh thumbnail chính xác. |
-| **TC_REG_03** | `minimized_inputs/crash_sample_01.bin` | **Ca kiểm tra hồi quy lỗi DEF-01 vừa sửa.** | Bắt đúng `ParseError`, dọn sạch file tạm, không sập worker. |
-| **TC_REG_04** | `paperless-ngx/.../password-is-test.pdf` | Kiểm tra PDF có mật khẩu bảo vệ. | Nhận diện tệp mã hóa, thông báo yêu cầu mật khẩu. |
-| **TC_REG_05** | `paperless-ngx/.../double-sided-odd.pdf` | Kiểm tra tài liệu quét hai mặt có số trang lẻ. | Ghép trang đúng thứ tự, không mất trang cuối. |
+| **TC_REG_01** | `src/documents/tests/samples/simple.pdf` | Kiểm tra sample PDF có tồn tại cho parser/integration regression. | Chỉ đánh giá sau runtime; không thuộc target `TextDocumentParser` nếu chạy trực tiếp bằng harness. |
+| **TC_REG_02** | `src/documents/tests/samples/simple.png` | Kiểm tra sample PNG có tồn tại cho parser/integration regression. | Chỉ đánh giá sau runtime; không claim OCR/thumbnail trước khi có evidence. |
+| **TC_REG_03** | `tests/fuzzing/minimized_inputs/crash_sample_01.bin` | Candidate inventory cần candidate-specific replay. | `UNVERIFIED` cho đến khi có input hash, exit code và stack trace provenance. |
+| **TC_REG_04** | `src/documents/tests/samples/password-is-test.pdf` | Kiểm tra sample PDF có mật khẩu bảo vệ. | Runtime evidence pending; không phải test tự động của `fuzz_parser.py`. |
+| **TC_REG_05** | `src/documents/tests/samples/double-sided-odd.pdf` | Kiểm tra sample PDF hai mặt có số trang lẻ. | Runtime evidence pending; không phải test tự động của `fuzz_parser.py`. |
 
 *Lệnh thực thi Bộ kiểm thử hồi quy:*
 ```bash
 docker compose exec webserver python3 -m unittest discover -s /usr/src/paperless/tests -p "test_parsers*.py"
 ```
 
+Lệnh trên là quy trình regression của ứng dụng và không thay thế fuzz harness. Chỉ chạy sau khi xác nhận image có test tree tương ứng; kết quả chưa được ghi nhận trong workspace này.
+
+## 6. Trạng thái kiểm chứng, Dọn dẹp và Xử lý sự cố
+
+Tại thời điểm khóa Part H, các kiểm tra clone→env→compose→staging→fuzz/reproduce mới được kiểm tra tĩnh. Docker Desktop Linux engine không khả dụng (`npipe:////./pipe/dockerDesktopLinuxEngine`), vì vậy tài liệu này không tuyên bố clean reproduce, fuzz campaign, crash reproduction, coverage hay zero-crash thành công. Artifact kiểm chứng tĩnh là [`s2-7-part-h-verification.json`](../tests/fuzzing/artifacts/s2-7-part-h-verification.json).
+
+Sau khi hoàn tất runtime verification, dọn stack và dữ liệu tạm bằng các lệnh có phạm vi rõ ràng:
+
+```bash
+docker compose exec webserver rm -rf /tmp/fuzzing
+docker compose down --remove-orphans
+```
+
+Nếu stack đã dừng, bỏ qua lệnh `exec` và chạy `docker compose down --remove-orphans`; không dùng `docker compose down -v` trừ khi chủ động muốn xóa database/Redis volumes.
+
+Các lỗi thường gặp:
+
+- `Cannot connect to the Docker daemon`: khởi động Docker Desktop Linux engine, kiểm tra `docker info`, rồi mới chạy `docker compose up -d`.
+- `No such service`: dùng đúng tên service `broker`, `db`, `webserver` hoặc `seed-samples`, không dùng tên container làm service name.
+- `fuzz_parser.py`/corpus không tồn tại trong container: chạy lại `docker compose cp tests/fuzzing/. webserver:/tmp/fuzzing/` sau khi tạo `/tmp/fuzzing`.
+- Thiếu `atheris`: dừng quy trình và ghi `PENDING_RUNTIME`; không coi lệnh thất bại là fuzz run.
+- Candidate không tạo stack trace: giữ trạng thái `UNVERIFIED`/`NOT_OBSERVED`, lưu exit code và raw output; không đổi thành zero crash.
+
 ---
 
-## 6. Danh mục Đóng gói Sản phẩm Bàn giao (Deliverables Checklist)
+## 7. Danh mục Đóng gói Sản phẩm Bàn giao (Deliverables Checklist)
 
 Thành viên A đã hoàn tất đóng gói và cấu trúc toàn bộ gói sản phẩm theo đúng quy định đề tài:
 

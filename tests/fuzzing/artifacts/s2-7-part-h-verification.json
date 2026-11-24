@@ -1,0 +1,98 @@
+{
+  "schema_version": "1.0",
+  "task": "S2.7",
+  "days": "19-20",
+  "artifact_status": "PASS_STATIC_BLOCKED_RUNTIME",
+  "runtime_status": "BLOCKED_RUNTIME",
+  "purpose": "Static audit and traceability lock for Part H clean-reproduce instructions; no Docker or fuzz runtime result is claimed.",
+  "repository": {
+    "branch": "2312688_DuongVanMinh",
+    "repository_head_before_s2_7_changes": "74178ca5f891c3828661919cd65f3c99381cff7e",
+    "compose_file": "docker-compose.yml",
+    "compose_services": ["broker", "db", "webserver", "seed-samples"],
+    "runtime_image": "ghcr.io/paperless-ngx/paperless-ngx:2.12.1",
+    "source_version": "3.2.1",
+    "runtime_blocker": "Docker Desktop Linux engine unavailable at npipe:////./pipe/dockerDesktopLinuxEngine"
+  },
+  "reviewed_files": [
+    "docs/07_Phan_H_Huong_Dan_Reproduce.md",
+    "tests/fuzzing/README.md",
+    "tests/fuzzing/fuzz_parser.py",
+    "tests/fuzzing/artifacts/baseline-manifest.json",
+    "tests/fuzzing/artifacts/s1-2-corpus-audit.json",
+    "tests/fuzzing/artifacts/s1-3-static-evidence.json",
+    "tests/fuzzing/artifacts/s1-4-verification.json",
+    "tests/fuzzing/artifacts/s1-5-sprint-review.json",
+    "tests/fuzzing/artifacts/s2-1-sprint-planning-overnight-run-2.json",
+    "tests/fuzzing/artifacts/s2-2-campaign-metrics-schema.json",
+    "tests/fuzzing/artifacts/s2-3-crash-triage.json",
+    "tests/fuzzing/artifacts/s2-4-minimize-or-coverage.json",
+    "tests/fuzzing/artifacts/s2-5-root-cause-analysis.json",
+    "tests/fuzzing/artifacts/s2-6-part-g-lock.json",
+    "docker-compose.yml",
+    "Dockerfile.fuzz",
+    "src/paperless/parsers/text.py",
+    "src/paperless/parsers/utils.py"
+  ],
+  "static_checks": [
+    {
+      "id": "H-STATIC-01",
+      "check": "Part H uses the current branch and repository paths",
+      "result": "PASS",
+      "evidence": "Branch 2312688_DuongVanMinh; relative links resolve under docs/07_Phan_H_Huong_Dan_Reproduce.md."
+    },
+    {
+      "id": "H-STATIC-02",
+      "check": "Compose service names and image pin match docker-compose.yml",
+      "result": "PASS",
+      "evidence": "broker, db, webserver, seed-samples; webserver image 2.12.1; no repository mount is declared."
+    },
+    {
+      "id": "H-STATIC-03",
+      "check": "Fuzz staging and commands match README and S2.1/S2.2",
+      "result": "PASS",
+      "evidence": "docker compose cp tests/fuzzing/. webserver:/tmp/fuzzing/; seed-only and merged commands use fuzz_parser.py and -max_len=30720."
+    },
+    {
+      "id": "H-STATIC-04",
+      "check": "Harness import precedence and parser scope match source",
+      "result": "PASS",
+      "evidence": "paperless_text.parsers first, paperless.parsers.text fallback; target is TextDocumentParser with text/plain input."
+    },
+    {
+      "id": "H-STATIC-05",
+      "check": "Crash/reproduce claims are consistent with S2.3-S2.6",
+      "result": "PASS",
+      "evidence": "Candidate is UNVERIFIED_CANDIDATE_INVENTORY_ONLY; S2.5 is NO_VERIFIED_CRASH; no zero-crash claim."
+    },
+    {
+      "id": "H-STATIC-06",
+      "check": "Referenced regression sample paths exist",
+      "result": "PASS",
+      "evidence": "simple.pdf, simple.png, password-is-test.pdf, double-sided-odd.pdf exist under src/documents/tests/samples."
+    },
+    {
+      "id": "H-STATIC-07",
+      "check": "JSON artifacts parse independently and Markdown links resolve",
+      "result": "PASS",
+      "evidence": "Bounded validation command recorded at verification time; no runtime command executed."
+    }
+  ],
+  "runtime_not_run": [
+    "docker info",
+    "docker compose up -d",
+    "docker compose ps",
+    "container staging",
+    "fuzz campaign",
+    "candidate-specific replay",
+    "regression suite",
+    "coverage collection"
+  ],
+  "verification_commands": [
+    "Get-ChildItem tests/fuzzing/artifacts -Filter *.json | ForEach-Object { Get-Content -Raw -Encoding UTF8 $_.FullName | ConvertFrom-Json | Out-Null }",
+    "python -c \"validate Part H branch/services/paths/target claims and resolve all relative Markdown links\"",
+    "git diff --check",
+    "docker compose config --quiet"
+  ],
+  "release_gate": "Start Docker Desktop Linux engine and retain fresh docker info plus Compose health output before claiming clean reproduce or promoting any metrics/crash/coverage result."
+}
