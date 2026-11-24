@@ -1,4 +1,4 @@
-{
+﻿{
   "schema_version": "1.0",
   "task": "S2.4",
   "days": "13-14",
@@ -78,12 +78,12 @@
       "source_record": "S2.3 unique_crash_record",
       "unverified_candidate_excluded": "tests/fuzzing/minimized_inputs/crash_sample_01.bin is inventory-only and cannot satisfy this branch precondition."
     },
-    "bounded_command": "docker compose exec webserver bash -lc 'set -o pipefail; input=/tmp/fuzzing/artifacts/crashes/VERIFIED_CRASH_INPUT; python3 /tmp/fuzzing/fuzz_parser.py -minimize_crash=1 -exact_artifact_path=/tmp/fuzzing/artifacts/minimized_inputs/s2-4-minimized.bin -max_total_time=60 -max_len=30720 \"$input\" 2>&1 | tee /tmp/fuzzing/artifacts/raw/s2-4-minimize.log; status=${PIPESTATUS[0]}; printf %s\\n \"$status\" > /tmp/fuzzing/artifacts/raw/s2-4-minimize.exitcode; exit \"$status\"'",
+    "bounded_command": "docker compose exec webserver bash -lc 'set -o pipefail; input=/tmp/fuzzing/artifacts/crashes/VERIFIED_CRASH_INPUT; sha256sum \"$input\" | cut -d \" \" -f1 > /tmp/fuzzing/artifacts/raw/s2-4-original-input.sha256; python3 /tmp/fuzzing/fuzz_parser.py -minimize_crash=1 -exact_artifact_path=/tmp/fuzzing/artifacts/minimized_inputs/s2-4-minimized.bin -max_total_time=60 -max_len=30720 \"$input\" 2>&1 | tee /tmp/fuzzing/artifacts/raw/s2-4-minimize.log; status=${PIPESTATUS[0]}; printf %s\\n \"$status\" > /tmp/fuzzing/artifacts/raw/s2-4-minimize.exitcode; exit \"$status\"'",
     "command_notes": [
       "Replace VERIFIED_CRASH_INPUT only with the exact preserved input path after S2.3 verification; do not use a glob.",
-      "The command is bounded to 60 seconds and 30 KiB input length.",
+      "The minimization time bound is 60 seconds and the input-length bound is 30 KiB; these bounds do not apply to the separate coverage branch.",
       "A nonzero exit code is retained as evidence and is not converted into success.",
-      "After execution, record minimized input size/SHA-256, original input SHA-256, commit, image digest, raw-log SHA-256, and exit code."
+      "Before minimization, Get-FileHash records the full SHA-256 of the exact original input; after execution, record minimized input size/SHA-256, commit, image digest, corpus/config hashes, raw-log SHA-256, and exit code."
     ],
     "outputs": {
       "container_minimized_input": "/tmp/fuzzing/artifacts/minimized_inputs/s2-4-minimized.bin",
@@ -99,7 +99,10 @@
       "docker compose cp webserver:/tmp/fuzzing/artifacts/minimized_inputs/s2-4-minimized.bin tests/fuzzing/artifacts/minimized_inputs/",
       "docker compose cp webserver:/tmp/fuzzing/artifacts/raw/s2-4-minimize.log tests/fuzzing/artifacts/raw/",
       "docker compose cp webserver:/tmp/fuzzing/artifacts/raw/s2-4-minimize.exitcode tests/fuzzing/artifacts/raw/",
-      "Get-FileHash -Algorithm SHA256 tests/fuzzing/artifacts/minimized_inputs/s2-4-minimized.bin,tests/fuzzing/artifacts/raw/s2-4-minimize.log"
+      "$input = 'tests/fuzzing/artifacts/crashes/VERIFIED_CRASH_INPUT'; if (-not (Test-Path -LiteralPath $input -PathType Leaf)) { throw \"verified input is missing: $input\" }; $inputHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $input).Hash.ToLowerInvariant(); $inputHash | Set-Content -Encoding ascii tests/fuzzing/artifacts/raw/s2-4-original-input.sha256",
+      "$manifest = 'tests/fuzzing/artifacts/raw/s2-4-corpus-manifest.tsv'; Get-ChildItem -File -Recurse tests/fuzzing/corpus | Sort-Object FullName | ForEach-Object { $h = (Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash.ToLowerInvariant(); \"$($_.FullName)`t$($_.Length)`t$h\" } | Set-Content -Encoding utf8 $manifest; (Get-FileHash -Algorithm SHA256 -LiteralPath $manifest).Hash.ToLowerInvariant() | Set-Content -Encoding ascii tests/fuzzing/artifacts/raw/s2-4-corpus-manifest.sha256",
+      "$config = 'branch=verified_crash','target=tests/fuzzing/fuzz_parser.py','max_total_time=60','max_len=30720','input=VERIFIED_CRASH_INPUT','command=python3 /tmp/fuzzing/fuzz_parser.py -minimize_crash=1 -exact_artifact_path=/tmp/fuzzing/artifacts/minimized_inputs/s2-4-minimized.bin' -join [Environment]::NewLine; $config | Set-Content -Encoding utf8 tests/fuzzing/artifacts/raw/s2-4-campaign-config.txt; (Get-FileHash -Algorithm SHA256 -LiteralPath tests/fuzzing/artifacts/raw/s2-4-campaign-config.txt).Hash.ToLowerInvariant() | Set-Content -Encoding ascii tests/fuzzing/artifacts/raw/s2-4-campaign-config.sha256",
+      "$sha = { param($p) if (Test-Path -LiteralPath $p -PathType Leaf) { (Get-FileHash -Algorithm SHA256 -LiteralPath $p).Hash.ToLowerInvariant() } else { 'NOT_OBSERVED' } }; $read = { param($p) if (Test-Path -LiteralPath $p -PathType Leaf) { (Get-Content -Raw -LiteralPath $p).Trim() } else { 'NOT_OBSERVED' } }; try { $git = (git rev-parse HEAD).Trim() } catch { $git = 'PENDING_RUNTIME' }; try { $id = (docker compose images -q webserver).Trim(); if ($id) { $image = (docker image inspect --format '{{json .RepoDigests}}' $id).Trim() } else { $image = 'PENDING_RUNTIME' } } catch { $image = 'PENDING_RUNTIME' }; $manifestHash = & $sha 'tests/fuzzing/artifacts/raw/s2-4-corpus-manifest.sha256'; $configHash = & $sha 'tests/fuzzing/artifacts/raw/s2-4-campaign-config.sha256'; $rawHash = & $sha 'tests/fuzzing/artifacts/raw/s2-4-minimize.log'; $minHash = & $sha 'tests/fuzzing/artifacts/minimized_inputs/s2-4-minimized.bin'; $originalHash = & $read 'tests/fuzzing/artifacts/raw/s2-4-original-input.sha256'; $exitCode = & $read 'tests/fuzzing/artifacts/raw/s2-4-minimize.exitcode'; $obj = [ordered]@{ branch = 'verified_crash'; status = 'PENDING_RUNTIME'; repository_commit = $git; docker_image_digest = $image; corpus_manifest_sha256 = $manifestHash; campaign_config_sha256 = $configHash; original_input_sha256 = $originalHash; raw_log_sha256 = $rawHash; minimized_input_sha256 = $minHash; exit_code = $exitCode; interpretation = 'PENDING_RUNTIME and NOT_OBSERVED are not a crash result' }; $obj | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8 tests/fuzzing/artifacts/raw/s2-4-minimize-provenance.json"
     ],
     "postcondition": "Only after the minimized file, original/minimized hashes, raw log, preserved exit code, and provenance are retained may the result be classified as observed."
   },
@@ -118,10 +121,20 @@
       "corpus_manifest_sha256": "PENDING_RUNTIME",
       "full_input_hashes": "Read from S1.2/S2.2 manifest; runtime confirmation PENDING_RUNTIME"
     },
-    "bounded_command": "docker compose exec webserver bash -lc 'set -o pipefail; python3 -m coverage run --branch --parallel-mode /tmp/fuzzing/fuzz_parser.py -runs=1000 -max_len=30720 /tmp/fuzzing/corpus/seed-* 2>&1 | tee /tmp/fuzzing/artifacts/raw/s2-4-coverage-run.log; status=${PIPESTATUS[0]}; printf %s\\n \"$status\" > /tmp/fuzzing/artifacts/raw/s2-4-coverage-run.exitcode; if [ \"$status\" -ne 0 ]; then exit \"$status\"; fi; python3 -m coverage combine; python3 -m coverage json -o /tmp/fuzzing/artifacts/coverage/s2-4-coverage.json; status=$?; printf %s\\n \"$status\" > /tmp/fuzzing/artifacts/raw/s2-4-coverage-report.exitcode; exit \"$status\"'",
+    "bounded_command": "docker compose exec webserver bash -lc 'set -o pipefail; python3 -m coverage run --branch --parallel-mode /tmp/fuzzing/fuzz_parser.py -runs=1000 -max_len=30720 /tmp/fuzzing/corpus/seed-* 2>&1 | tee /tmp/fuzzing/artifacts/raw/s2-4-coverage-run.log; run_status=${PIPESTATUS[0]}; printf %s\\n \"$run_status\" > /tmp/fuzzing/artifacts/raw/s2-4-coverage-run.exitcode; if [ \"$run_status\" -ne 0 ]; then printf NOT_RUN\\n > /tmp/fuzzing/artifacts/raw/s2-4-coverage-combine.exitcode; printf NOT_RUN\\n > /tmp/fuzzing/artifacts/raw/s2-4-coverage-report.exitcode; exit \"$run_status\"; fi; python3 -m coverage combine; combine_status=$?; printf %s\\n \"$combine_status\" > /tmp/fuzzing/artifacts/raw/s2-4-coverage-combine.exitcode; if [ \"$combine_status\" -ne 0 ]; then printf NOT_RUN\\n > /tmp/fuzzing/artifacts/raw/s2-4-coverage-report.exitcode; exit \"$combine_status\"; fi; python3 -m coverage json -o /tmp/fuzzing/artifacts/coverage/s2-4-coverage.json; report_status=$?; printf %s\\n \"$report_status\" > /tmp/fuzzing/artifacts/raw/s2-4-coverage-report.exitcode; exit \"$report_status\"'",
+    "runtime_prerequisite": {
+      "status": "PENDING_RUNTIME",
+      "command": "docker compose exec webserver bash -lc 'python3 -m coverage --version'",
+      "failure_policy": "Do not enter the coverage branch unless the command exits 0; record the prerequisite as NOT_OBSERVED/PENDING_RUNTIME."
+    },
+    "static_seed_glob_check": {
+      "status": "STATIC_CHECK_REQUIRED",
+      "command": "$seeds = @(Get-ChildItem -File -Path tests/fuzzing/corpus -Filter 'seed-*' | Sort-Object Name); if ($seeds.Count -ne 8) { throw \"expected 8 seed files, found $($seeds.Count)\" }; $seeds.FullName",
+      "expected": "Exactly 8 explicit seed-* files before staging; this check does not execute coverage."
+    },
     "command_notes": [
-      "The command is bounded by Atheris -runs=1000 and -max_len=30720; it is not a 48-hour campaign.",
-      "The first exit code is the fuzz-target/coverage-run status; the second is the coverage combine/report status.",
+      "The coverage run is bounded by Atheris -runs=1000 and -max_len=30720; it is not a 48-hour campaign and is separate from the minimization 60-second bound.",
+      "The command records run, combine, and report statuses independently. If the run fails, combine and report are recorded as NOT_RUN; if combine fails, report is recorded as NOT_RUN and the command exits with combine's status.",
       "A nonzero exit code is retained as evidence and is not converted into success.",
       "No coverage percentage or report content may be recorded until the command executes and the output is copied."
     ],
@@ -140,9 +153,13 @@
       "New-Item -ItemType Directory -Force -Path tests/fuzzing/artifacts/raw,tests/fuzzing/artifacts/coverage | Out-Null",
       "docker compose cp webserver:/tmp/fuzzing/artifacts/raw/s2-4-coverage-run.log tests/fuzzing/artifacts/raw/",
       "docker compose cp webserver:/tmp/fuzzing/artifacts/raw/s2-4-coverage-run.exitcode tests/fuzzing/artifacts/raw/",
+      "docker compose cp webserver:/tmp/fuzzing/artifacts/raw/s2-4-coverage-combine.exitcode tests/fuzzing/artifacts/raw/",
       "docker compose cp webserver:/tmp/fuzzing/artifacts/raw/s2-4-coverage-report.exitcode tests/fuzzing/artifacts/raw/",
       "docker compose cp webserver:/tmp/fuzzing/artifacts/coverage/s2-4-coverage.json tests/fuzzing/artifacts/coverage/",
-      "Get-FileHash -Algorithm SHA256 tests/fuzzing/artifacts/raw/s2-4-coverage-run.log,tests/fuzzing/artifacts/coverage/s2-4-coverage.json"
+      "Get-FileHash -Algorithm SHA256 tests/fuzzing/artifacts/raw/s2-4-coverage-run.log,tests/fuzzing/artifacts/coverage/s2-4-coverage.json",
+      "$manifest = 'tests/fuzzing/artifacts/raw/s2-4-corpus-manifest.tsv'; Get-ChildItem -File -Recurse tests/fuzzing/corpus | Sort-Object FullName | ForEach-Object { $h = (Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash.ToLowerInvariant(); \"$($_.FullName)`t$($_.Length)`t$h\" } | Set-Content -Encoding utf8 $manifest; (Get-FileHash -Algorithm SHA256 -LiteralPath $manifest).Hash.ToLowerInvariant() | Set-Content -Encoding ascii tests/fuzzing/artifacts/raw/s2-4-corpus-manifest.sha256",
+      "$config = 'branch=no_verified_crash','target=tests/fuzzing/fuzz_parser.py','runs=1000','max_len=30720','coverage_prerequisite=python3 -m coverage --version','command=python3 -m coverage run --branch --parallel-mode /tmp/fuzzing/fuzz_parser.py -runs=1000 -max_len=30720 /tmp/fuzzing/corpus/seed-*' -join [Environment]::NewLine; $config | Set-Content -Encoding utf8 tests/fuzzing/artifacts/raw/s2-4-campaign-config.txt; (Get-FileHash -Algorithm SHA256 -LiteralPath tests/fuzzing/artifacts/raw/s2-4-campaign-config.txt).Hash.ToLowerInvariant() | Set-Content -Encoding ascii tests/fuzzing/artifacts/raw/s2-4-campaign-config.sha256",
+      "$sha = { param($p) if (Test-Path -LiteralPath $p -PathType Leaf) { (Get-FileHash -Algorithm SHA256 -LiteralPath $p).Hash.ToLowerInvariant() } else { 'NOT_OBSERVED' } }; $read = { param($p) if (Test-Path -LiteralPath $p -PathType Leaf) { (Get-Content -Raw -LiteralPath $p).Trim() } else { 'NOT_OBSERVED' } }; try { $git = (git rev-parse HEAD).Trim() } catch { $git = 'PENDING_RUNTIME' }; try { $id = (docker compose images -q webserver).Trim(); if ($id) { $image = (docker image inspect --format '{{json .RepoDigests}}' $id).Trim() } else { $image = 'PENDING_RUNTIME' } } catch { $image = 'PENDING_RUNTIME' }; $runCode = & $read 'tests/fuzzing/artifacts/raw/s2-4-coverage-run.exitcode'; $combineCode = & $read 'tests/fuzzing/artifacts/raw/s2-4-coverage-combine.exitcode'; $reportCode = & $read 'tests/fuzzing/artifacts/raw/s2-4-coverage-report.exitcode'; $obj = [ordered]@{ branch = 'no_verified_crash'; status = 'PENDING_RUNTIME'; repository_commit = $git; docker_image_digest = $image; corpus_manifest_sha256 = (& $sha 'tests/fuzzing/artifacts/raw/s2-4-corpus-manifest.sha256'); campaign_config_sha256 = (& $sha 'tests/fuzzing/artifacts/raw/s2-4-campaign-config.sha256'); selected_input_sha256 = 'NOT_APPLICABLE_SEED_ONLY'; raw_log_sha256 = (& $sha 'tests/fuzzing/artifacts/raw/s2-4-coverage-run.log'); coverage_report_sha256 = (& $sha 'tests/fuzzing/artifacts/coverage/s2-4-coverage.json'); run_exit_code = $runCode; combine_exit_code = $combineCode; report_exit_code = $reportCode; interpretation = 'PENDING_RUNTIME and NOT_OBSERVED are not a coverage or no-crash result' }; $obj | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8 tests/fuzzing/artifacts/raw/s2-4-coverage-provenance.json"
     ],
     "postcondition": "The coverage report is an observed artifact only after report generation, exit statuses, input/corpus hashes, command/config hash, and raw-log hash are retained."
   },
