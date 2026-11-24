@@ -90,9 +90,9 @@
   "target_mapping": {
     "harness": "tests/fuzzing/fuzz_parser.py",
     "entrypoint": "TestOneInput(data: bytes)",
-    "primary_import": "paperless.parsers.text.TextDocumentParser",
+    "primary_import": "paperless_text.parsers.TextDocumentParser",
     "primary_source": "src/paperless/parsers/text.py",
-    "compatibility_import": "paperless_text.parsers.TextDocumentParser",
+    "compatibility_import": "paperless.parsers.text.TextDocumentParser",
     "import_precedence": "Try paperless_text.parsers.TextDocumentParser first; on ImportError, fallback to paperless.parsers.text.TextDocumentParser.",
     "parse_error_import": "documents.parsers.ParseError",
     "parse_error_source": "src/documents/parsers.py",
