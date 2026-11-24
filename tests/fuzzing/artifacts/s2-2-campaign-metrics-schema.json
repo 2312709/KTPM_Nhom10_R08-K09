@@ -26,16 +26,34 @@
     "campaign_start": {"status": "PENDING_RUNTIME", "value": "NOT_OBSERVED"},
     "campaign_end": {"status": "PENDING_RUNTIME", "value": "NOT_OBSERVED"},
     "campaign_duration_seconds": {"status": "PENDING_RUNTIME", "value": "NOT_OBSERVED"},
-    "repository_commit": {"status": "PENDING_RUNTIME", "value": "NOT_OBSERVED"},
-    "paperless_version": {"status": "PENDING_RUNTIME", "value": "NOT_OBSERVED"},
-    "docker_image_digest": {"status": "PENDING_RUNTIME", "value": "NOT_OBSERVED"},
+    "repository_commit": {"status": "PENDING_RUNTIME", "value": "NOT_OBSERVED", "source": "git rev-parse HEAD collected at campaign start"},
+    "paperless_version": {"status": "PENDING_RUNTIME", "value": "NOT_OBSERVED", "source": "runtime environment manifest"},
+    "docker_image_digest": {"status": "PENDING_RUNTIME", "value": "NOT_OBSERVED", "source": "docker image inspect RepoDigests for the Compose webserver image"},
     "corpus_mode": {"status": "PENDING_RUNTIME", "value": "NOT_OBSERVED"},
-    "corpus_manifest_sha256": {"status": "PENDING_RUNTIME", "value": "NOT_OBSERVED"},
-    "campaign_config_sha256": {"status": "PENDING_RUNTIME", "value": "NOT_OBSERVED"}
+    "corpus_manifest_sha256": {"status": "PENDING_RUNTIME", "value": "NOT_OBSERVED", "source": "deterministic sorted path/size/SHA-256 manifest"},
+    "campaign_config_sha256": {"status": "PENDING_RUNTIME", "value": "NOT_OBSERVED", "source": "SHA-256 of the retained campaign command/config text"}
+  },
+  "provenance_collection": {
+    "status": "PENDING_RUNTIME",
+    "static_configuration": "The commands below are configured and statically reviewed; none has been executed while Docker is blocked.",
+    "commands": [
+      "git rev-parse HEAD | Tee-Object tests/fuzzing/artifacts/raw/s2-2-repository-commit.txt",
+      "$imageId = docker compose images -q webserver; docker image inspect --format '{{json .RepoDigests}}' $imageId | Set-Content -Encoding utf8 tests/fuzzing/artifacts/raw/s2-2-docker-image-digests.json",
+      "$rows = Get-ChildItem -File -Recurse tests/fuzzing/corpus | Sort-Object FullName | ForEach-Object { $h = (Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash.ToLowerInvariant(); $relative = [IO.Path]::GetRelativePath((Resolve-Path tests/fuzzing/corpus), $_.FullName); '{0}`t{1}`t{2}`t{3}' -f $relative, $_.Length, $h, $_.Extension.ToLowerInvariant() }; $rows | Set-Content -Encoding utf8 tests/fuzzing/artifacts/raw/s2-2-corpus-manifest.tsv; (Get-FileHash -Algorithm SHA256 tests/fuzzing/artifacts/raw/s2-2-corpus-manifest.tsv).Hash.ToLowerInvariant() | Set-Content -Encoding ascii tests/fuzzing/artifacts/raw/s2-2-corpus-manifest.sha256",
+      "$campaignConfig = @('target=tests/fuzzing/fuzz_parser.py','duration_seconds=172800','max_len_bytes=30720','corpus_mode=merged','command=python3 /tmp/fuzzing/fuzz_parser.py -max_total_time=172800 -max_len=30720 -artifact_prefix=/tmp/fuzzing/artifacts/crashes/ /tmp/fuzzing/corpus/') -join [Environment]::NewLine; $campaignConfig | Set-Content -Encoding utf8 tests/fuzzing/artifacts/raw/s2-2-campaign-config.txt; (Get-FileHash -Algorithm SHA256 tests/fuzzing/artifacts/raw/s2-2-campaign-config.txt).Hash.ToLowerInvariant() | Set-Content -Encoding ascii tests/fuzzing/artifacts/raw/s2-2-campaign-config.sha256"
+    ],
+    "runtime_outputs": [
+      "tests/fuzzing/artifacts/raw/s2-2-repository-commit.txt",
+      "tests/fuzzing/artifacts/raw/s2-2-docker-image-digests.json",
+      "tests/fuzzing/artifacts/raw/s2-2-corpus-manifest.tsv",
+      "tests/fuzzing/artifacts/raw/s2-2-corpus-manifest.sha256",
+      "tests/fuzzing/artifacts/raw/s2-2-campaign-config.txt",
+      "tests/fuzzing/artifacts/raw/s2-2-campaign-config.sha256"
+    ]
   },
   "mutator_configuration": {
     "engine": "Atheris/libFuzzer",
-    "custom_mutator": {"status": "NOT_OBSERVED", "value": "No custom mutator configured in the harness"},
+    "custom_mutator": {"status": "STATIC_HARNESS_OBSERVATION", "value": "No custom mutator registration was found in tests/fuzzing/fuzz_parser.py; runtime configuration remains unobserved."},
     "runtime_flags": {
       "status": "PENDING_RUNTIME",
       "value": "python3 /tmp/fuzzing/fuzz_parser.py -max_total_time=172800 -max_len=30720 -artifact_prefix=/tmp/fuzzing/artifacts/crashes/ <corpus>"
@@ -50,19 +68,22 @@
     "total_executions": {"status": "PENDING_RUNTIME", "value": "NOT_OBSERVED", "source": "Atheris/libFuzzer raw log"},
     "crash_count": {"status": "PENDING_RUNTIME", "value": "NOT_OBSERVED", "source": "campaign exit and crash directory"},
     "unique_crash_count": {"status": "PENDING_RUNTIME", "value": "NOT_OBSERVED", "source": "deduplicated crash inventory"},
-    "exit_code": {"status": "PENDING_RUNTIME", "value": "NOT_OBSERVED", "source": "shell command result"},
+    "exit_code": {"status": "PENDING_RUNTIME", "value": "NOT_OBSERVED", "source": "preserved fuzzer exit status from PIPESTATUS[0]"},
     "coverage_reference": {"status": "PENDING_RUNTIME", "value": "NOT_OBSERVED", "source": "retained coverage artifact or explicit unavailable marker"},
     "raw_log_sha256": {"status": "PENDING_RUNTIME", "value": "NOT_OBSERVED", "source": "sha256 of the retained raw log"}
   },
   "artifact_locations": {
     "container_raw_log": "/tmp/fuzzing/artifacts/raw/s2-2-48h.log",
     "host_raw_log": "tests/fuzzing/artifacts/raw/s2-2-48h.log",
+    "container_merged_exit_code": "/tmp/fuzzing/artifacts/raw/s2-2-48h.exitcode",
+    "container_seed_only_exit_code": "/tmp/fuzzing/artifacts/raw/s2-2-48h-seed-only.exitcode",
     "container_crashes": "/tmp/fuzzing/artifacts/crashes/",
     "host_crashes": "tests/fuzzing/artifacts/crashes/",
     "container_minimized_inputs": "/tmp/fuzzing/artifacts/minimized_inputs/",
     "host_minimized_inputs": "tests/fuzzing/artifacts/minimized_inputs/",
     "container_coverage": "/tmp/fuzzing/artifacts/coverage/",
     "host_coverage": "tests/fuzzing/artifacts/coverage/",
+    "coverage_probe_json": "tests/fuzzing/artifacts/coverage/s2-2-coverage.json",
     "environment_manifest": "tests/fuzzing/artifacts/raw/s2-2-environment.json",
     "checksum_manifest": "tests/fuzzing/artifacts/raw/s2-2-checksums.sha256"
   },
@@ -77,8 +98,9 @@
       "docker compose exec webserver mkdir -p /tmp/fuzzing/artifacts/raw /tmp/fuzzing/artifacts/crashes /tmp/fuzzing/artifacts/minimized_inputs /tmp/fuzzing/artifacts/coverage",
       "docker compose cp tests/fuzzing/. webserver:/tmp/fuzzing/"
     ],
-    "merged_campaign": "docker compose exec webserver sh -lc 'python3 /tmp/fuzzing/fuzz_parser.py -max_total_time=172800 -max_len=30720 -artifact_prefix=/tmp/fuzzing/artifacts/crashes/ /tmp/fuzzing/corpus/ 2>&1 | tee /tmp/fuzzing/artifacts/raw/s2-2-48h.log'",
-    "seed_only_campaign": "docker compose exec webserver sh -lc 'python3 /tmp/fuzzing/fuzz_parser.py -max_total_time=172800 -max_len=30720 -artifact_prefix=/tmp/fuzzing/artifacts/crashes/ /tmp/fuzzing/corpus/seed-* 2>&1 | tee /tmp/fuzzing/artifacts/raw/s2-2-48h-seed-only.log'",
+    "merged_campaign": "docker compose exec webserver bash -lc 'set -o pipefail; python3 /tmp/fuzzing/fuzz_parser.py -max_total_time=172800 -max_len=30720 -artifact_prefix=/tmp/fuzzing/artifacts/crashes/ /tmp/fuzzing/corpus/ 2>&1 | tee /tmp/fuzzing/artifacts/raw/s2-2-48h.log; status=${PIPESTATUS[0]}; printf %s\\n \"$status\" > /tmp/fuzzing/artifacts/raw/s2-2-48h.exitcode; exit \"$status\"'",
+    "seed_only_campaign": "docker compose exec webserver bash -lc 'set -o pipefail; python3 /tmp/fuzzing/fuzz_parser.py -max_total_time=172800 -max_len=30720 -artifact_prefix=/tmp/fuzzing/artifacts/crashes/ /tmp/fuzzing/corpus/seed-* 2>&1 | tee /tmp/fuzzing/artifacts/raw/s2-2-48h-seed-only.log; status=${PIPESTATUS[0]}; printf %s\\n \"$status\" > /tmp/fuzzing/artifacts/raw/s2-2-48h-seed-only.exitcode; exit \"$status\"'",
+    "coverage_probe_pending": "docker compose exec webserver bash -lc 'python3 -m coverage run --branch --parallel-mode /tmp/fuzzing/fuzz_parser.py -runs=1000 -max_len=30720 /tmp/fuzzing/corpus/seed-*; python3 -m coverage combine; python3 -m coverage json -o /tmp/fuzzing/artifacts/coverage/s2-2-coverage.json'",
     "collect": [
       "docker compose cp webserver:/tmp/fuzzing/artifacts/. tests/fuzzing/artifacts/",
       "Get-ChildItem -Recurse tests/fuzzing/artifacts/raw,tests/fuzzing/artifacts/crashes,tests/fuzzing/artifacts/minimized_inputs,tests/fuzzing/artifacts/coverage | Get-FileHash -Algorithm SHA256"

@@ -13,12 +13,12 @@ Chiến dịch Fuzz Testing được triển khai nhằm đánh giá độ tin c
 
 | Thông số cấu hình | Chi tiết môi trường thực thi |
 | :--- | :--- |
-| **Công cụ Fuzzing** | `Atheris v2.3.0` kết hợp LLVM `libFuzzer` |
-| **Môi trường thực thi** | Docker Container `paperless-webserver` (Python 3.11.8 on Linux x86_64) |
-| **Seed Corpus nạp vào** | 55 tệp hạt giống (kích thước từ 1 byte đến 22.926 bytes, tổng dung lượng 117.604 bytes) |
+| **Công cụ Fuzzing dự kiến/cấu hình** | `Atheris v2.3.0` kết hợp LLVM `libFuzzer`, **PENDING_RUNTIME** — phiên bản runtime chưa được xác nhận |
+| **Môi trường dự kiến/cấu hình** | Docker Container `paperless-webserver` (Python 3.11.8 on Linux x86_64), **PENDING_RUNTIME** — chưa xác nhận bằng runtime |
+| **Merged corpus dự kiến** | 55 tệp: 8 seed + 47 generated (kích thước từ 1 byte đến 22.926 bytes, tổng dung lượng 117.604 bytes) |
 | **Harness thực thi** | `tests/fuzzing/fuzz_parser.py` |
 | **Phạm vi kiểm thử** | Gọi liên tục 3 phương thức nghiệp vụ: `parse()`, `get_text()`, `get_thumbnail()` |
-| **Chiến lược đột biến** | Coverage-guided mutational fuzzing (Entropic power schedule: 0xFF, 100) |
+| **Chiến lược đột biến** | Coverage-guided mutational fuzzing qua Atheris/libFuzzer; custom mutator là **STATIC_HARNESS_OBSERVATION** (không thấy đăng ký trong harness), entropic schedule **NOT_CONFIGURED/NOT_OBSERVED** |
 
 ---
 
@@ -33,7 +33,7 @@ Tại thời điểm S2.2, Docker runtime chưa khả dụng nên chiến dịch
 | **S2.2 — merged** | `-max_total_time=172800 -max_len=30720` | `PENDING_RUNTIME` | `NOT_OBSERVED` | `NOT_OBSERVED` | `NOT_OBSERVED` | `PENDING_RUNTIME` |
 | **S2.2 — seed-only fallback** | `-max_total_time=172800 -max_len=30720` | `PENDING_RUNTIME` | `NOT_OBSERVED` | `NOT_OBSERVED` | `NOT_OBSERVED` | `PENDING_RUNTIME` |
 
-Các trường bắt buộc khác — thời điểm bắt đầu/kết thúc, duration, commit, image digest, corpus/config hash, mutator, crash/unique-crash, exit code, coverage reference và log SHA-256 — được định nghĩa trong artifact schema. Chỉ bổ sung giá trị sau khi có raw log và artifact được copy từ container.
+Các trường bắt buộc khác — thời điểm bắt đầu/kết thúc, duration, commit, image digest, corpus/config hash, mutator, crash/unique-crash, exit code, coverage reference và log SHA-256 — được định nghĩa trong artifact schema. Chỉ bổ sung giá trị sau khi có raw log và artifact được copy từ container. Lệnh thu provenance được ghi trong `provenance_collection.commands`; hiện chúng chỉ là **STATIC_CONFIGURATION**, chưa thực thi.
 
 ### 2.2. Phân tích hiệu năng và bộ nhớ
 - **Cách diễn giải sau khi có dữ liệu:** `exec/s` chỉ lấy từ raw log của Atheris/libFuzzer. Tốc độ dự kiến phụ thuộc môi trường và không được suy ra từ tài liệu tĩnh. Mỗi lượt thử nghiệm có thể:
@@ -65,31 +65,43 @@ Câu hỏi trọng tâm: *Vì sao `TextDocumentParser` không bị sập (crash)
 Đội ngũ QA đã phân tích chi tiết mã nguồn triển khai thực tế của Paperless-ngx để giải thích cơ chế phòng vệ này:
 
 ### 4.1. Cơ chế phòng thủ giải mã văn bản (`read_file_handle_unicode_errors`)
-Tại `src/documents/parsers.py`, hàm đọc file được cài đặt với chiến lược xử lý ngoại lệ nhiều tầng:
+Trong `src/paperless/parsers/text.py`, `TextDocumentParser.parse()` gọi `paperless.parsers.utils.read_file_handle_unicode_errors`:
 
 ```python
-def read_file_handle_unicode_errors(self, filepath: Path) -> str:
+def read_file_handle_unicode_errors(filepath: Path, log=None) -> str:
+    raw = filepath.read_bytes()
+    if raw.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
+        encoding = "utf-16"
+    elif raw.startswith(codecs.BOM_UTF8):
+        encoding = "utf-8-sig"
+    else:
+        encoding = "utf-8"
     try:
-        text = filepath.read_text(encoding="utf-8")
-    except UnicodeDecodeError as e:
-        self.log.warning(f"Unicode error during text reading, continuing: {e}")
-        text = filepath.read_bytes().decode("utf-8", errors="replace")
-    return text
+        text = raw.decode(encoding)
+    except UnicodeDecodeError:
+        text = raw.decode("utf-8", errors="replace")
+    return text.replace("\\x00", "")
 ```
 
 - **Phân tích kỹ thuật:**
-  1. Khi fuzzer đưa vào chuỗi byte UTF-8 hợp lệ, hàm giải mã bình thường qua `read_text()`.
+  1. Khi fuzzer đưa vào chuỗi byte UTF-8 hợp lệ, hàm giải mã bình thường; BOM UTF-16/UTF-8 được nhận diện trước khi decode.
   2. Khi fuzzer đưa vào byte rác (ví dụ: `0x8a`, `0xfa`, `0xe1`, `0xfe`... không thuộc bảng mã UTF-8 chuẩn), Python ném ra `UnicodeDecodeError`.
   3. Khối `except UnicodeDecodeError` lập tức chặn ngoại lệ này, ghi log cảnh báo và gọi lại cơ chế `decode('utf-8', errors='replace')`.
   4. Mọi byte hỏng đều được chuyển thành ký tự thay thế `\ufffd` (ký hiệu Unicode replacement character: ``).
-  5. Nhờ đó, hàm **luôn luôn trả về đối tượng `str` hợp lệ** mà không bao giờ để ngoại lệ thoát ra ngoài làm sập tiến trình.
+  5. NUL (`0x00`) được loại bỏ trước khi trả về để tránh dữ liệu không hợp lệ cho PostgreSQL; hàm trả về `str` hoặc vẫn có thể phát sinh lỗi I/O ngoài phạm vi decode.
 
 ### 4.2. Khả năng chịu lỗi của thư viện đồ họa Pillow khi tạo Thumbnail
-Tại phương thức `get_thumbnail()`:
+Tại phương thức `get_thumbnail()` trong `src/paperless/parsers/text.py`:
 
 ```python
-def get_thumbnail(self, document_path: Path, mime_type, file_name=None) -> Path:
-    text = self.read_file_handle_unicode_errors(document_path)
+def get_thumbnail(self, document_path: Path, mime_type: str) -> Path:
+    max_chars = 100_000
+    file_size_limit = 50 * 1024 * 1024
+    if document_path.stat().st_size > file_size_limit:
+        text = "[File too large to preview]"
+    else:
+        with Path(document_path).open("r", encoding="utf-8", errors="replace") as f:
+            text = f.read(max_chars)
 
     img = Image.new("RGB", (500, 700), color="white")
     draw = ImageDraw.Draw(img)
@@ -98,21 +110,21 @@ def get_thumbnail(self, document_path: Path, mime_type, file_name=None) -> Path:
         size=20,
         layout_engine=ImageFont.Layout.BASIC,
     )
-    draw.text((5, 5), text, font=font, fill="black")
+    draw.multiline_text((5, 5), text, font=font, fill="black", spacing=4)
 
-    out_path = self.tempdir / "thumb.webp"
+    out_path = self._tempdir / "thumb.webp"
     img.save(out_path, format="WEBP")
 
     return out_path
 ```
 
 - **Phân tích kỹ thuật:**
-  - Thư viện Pillow với layout `ImageFont.Layout.BASIC` xử lý chuỗi ký tự thay thế `` rất an toàn: vẽ ô vuông hoặc ký tự rỗng mà không gây tràn bộ đệm (Buffer Overflow) hay dừng tiến trình.
+  - Thư viện Pillow với layout `ImageFont.Layout.BASIC` xử lý chuỗi đã đọc bằng `errors="replace"`; đây là phân tích tĩnh, không thay thế cho kiểm chứng runtime.
   - Định dạng nén `WEBP` lưu trữ ảnh render tĩnh một cách trơn tru.
 
 ### 4.3. Đánh giá tính an toàn của vòng đời tài nguyên (Resource Lifecycle)
-- Toàn bộ tệp tạm do Fuzzer tạo ra được bảo vệ bằng cấu trúc `try ... finally: os.unlink(temp_path)`.
-- Thư mục tạm `self.tempdir` bên trong `TextDocumentParser` được dọn sạch qua hàm `parser.cleanup()`.
+- Harness tạo tệp tạm và xóa trong `finally: os.unlink(temp_path)`; với implementation hiện tại, `TextDocumentParser` dọn thư mục scratch qua `__exit__` của context manager.
+- Nhánh tương thích của harness gọi `parser.cleanup()` chỉ khi parser không hỗ trợ context manager; hành vi đó là fallback của harness và chưa được kiểm chứng runtime trong S2.2.
 - Việc giải phóng tài nguyên triệt để sau mỗi lượt chạy giúp hệ điều hành không bị cạn kiệt file descriptor hoặc bộ nhớ đĩa.
 
 ---
