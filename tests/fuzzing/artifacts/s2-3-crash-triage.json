@@ -1,0 +1,183 @@
+{
+  "schema_version": "1.0",
+  "task": "S2.3",
+  "days": "11-12",
+  "recorded_at": "2026-11-24T00:00:00+07:00",
+  "artifact_status": "TRIAGE_PROCEDURE_DEFINED",
+  "runtime_status": "PENDING_RUNTIME",
+  "result_status": "NOT_OBSERVED",
+  "purpose": "Repository-visible triage, deduplication, and unique-crash record contract. No runtime crash, stack trace, severity, or ticket is claimed by this artifact.",
+  "references": {
+    "campaign_schema": "tests/fuzzing/artifacts/s2-2-campaign-metrics-schema.json",
+    "sprint_2_planning": "tests/fuzzing/artifacts/s2-1-sprint-planning-overnight-run-2.json",
+    "metrics_rca": "docs/06_Phan_G_Ket_Qua_Metrics_Crash_RCA.md",
+    "harness": "tests/fuzzing/fuzz_parser.py",
+    "crash_directory": "tests/fuzzing/crashes/",
+    "minimized_directory": "tests/fuzzing/minimized_inputs/"
+  },
+  "runtime_gate": {
+    "status": "BLOCKED_RUNTIME",
+    "blocker": "Docker Desktop Linux engine is unavailable at npipe:////./pipe/dockerDesktopLinuxEngine.",
+    "not_run": [
+      "crash reproduction",
+      "stack-trace extraction",
+      "call-stack hashing",
+      "deduplication",
+      "severity classification",
+      "ticket creation"
+    ],
+    "interpretation_rule": "NOT_OBSERVED and PENDING_RUNTIME are not zero-crash, pass, or no-unique-crash results."
+  },
+  "six_step_handling_input": [
+    {
+      "step": 1,
+      "name": "Preserve and inventory",
+      "actions": [
+        "Copy the original crash input without editing it.",
+        "Record repository-relative path, byte size, SHA-256, campaign id, command line, repository commit, and image digest.",
+        "Keep the original under tests/fuzzing/crashes/ and the minimized derivative under tests/fuzzing/minimized_inputs/."
+      ],
+      "evidence_required": ["input file", "SHA-256", "campaign raw log", "provenance manifest"]
+    },
+    {
+      "step": 2,
+      "name": "Bounded reproduction",
+      "actions": [
+        "Run the exact parser target against the preserved input with a bounded timeout.",
+        "Capture stdout, stderr, exit code, signal/exception, and the exact environment.",
+        "Repeat at least three times only after Docker health and the campaign provenance gate pass."
+      ],
+      "evidence_required": ["reproduction command", "raw output", "exit code", "repeatability result"]
+    },
+    {
+      "step": 3,
+      "name": "Extract stack trace",
+      "actions": [
+        "Prefer the raw Atheris/libFuzzer traceback or sanitizer report.",
+        "If only a core or process is available, use the bounded debugger command recorded below.",
+        "Normalize paths, addresses, line numbers, and generated framework frames while retaining function/module identity."
+      ],
+      "evidence_required": ["raw stack trace", "normalized stack trace", "source locations when available"]
+    },
+    {
+      "step": 4,
+      "name": "Hash and deduplicate call stack",
+      "actions": [
+        "Build the canonical frame sequence from the first relevant target frame through the exception boundary.",
+        "Exclude volatile addresses and non-deterministic runtime counters.",
+        "Hash the canonical sequence with SHA-256; equal hashes are one unique crash candidate until mechanism evidence separates them."
+      ],
+      "evidence_required": ["canonical frame sequence", "call_stack_hash", "hash algorithm and normalization rules"]
+    },
+    {
+      "step": 5,
+      "name": "Group by error mechanism",
+      "actions": [
+        "Group records by normalized mechanism, such as unhandled exception, assertion failure, sanitizer finding, timeout/hang, or process signal.",
+        "Do not group solely by input hash; different inputs can represent one stack signature.",
+        "Keep a separate group when the mechanism or relevant target frame differs even if symptoms look similar."
+      ],
+      "evidence_required": ["mechanism", "exception or signal", "representative stack", "member input hashes"]
+    },
+    {
+      "step": 6,
+      "name": "Record severity, ticket, and disposition",
+      "actions": [
+        "Create one unique-crash record per deduplicated call-stack/mechanism group.",
+        "Assign severity only from observed impact and reproducibility evidence.",
+        "Link an issue/ticket only after the record has a verified reproduction or explicitly label the ticket as triage-only.",
+        "Promote a minimized input to regression coverage only after review and a passing/expected-failing test decision."
+      ],
+      "evidence_required": ["unique-crash record", "severity rationale", "ticket id or NOT_CREATED", "disposition"]
+    }
+  ],
+  "stack_trace_extraction": {
+    "preferred_sources": [
+      "Atheris/libFuzzer raw log",
+      "Python traceback captured during bounded reproduction",
+      "sanitizer report or debugger backtrace"
+    ],
+    "normalization": {
+      "include": ["module", "function", "source file when available", "line number when stable"],
+      "exclude": ["hex addresses", "process ids", "timestamps", "execution counters", "temporary container paths"],
+      "canonical_format": "one normalized frame per line, ordered from failure site to exception boundary"
+    },
+    "call_stack_hash": {
+      "algorithm": "SHA-256",
+      "input": "UTF-8 bytes of canonical normalized frame sequence joined with LF",
+      "deduplication_key": "mechanism + call_stack_hash",
+      "status": "PENDING_RUNTIME"
+    }
+  },
+  "unique_crash_record_schema": {
+    "required_fields": {
+      "unique_crash_id": "stable id such as UC-0001",
+      "status": "VERIFIED_REPRODUCED, UNVERIFIED, or NOT_OBSERVED",
+      "input_path": "repository-relative original or minimized input path",
+      "input_sha256": "full lowercase SHA-256",
+      "repository_commit": "git commit used for reproduction",
+      "campaign_id": "campaign that produced the input",
+      "stack_trace": "raw and normalized trace references or NOT_OBSERVED",
+      "call_stack_hash": "SHA-256 of canonical normalized frames or NOT_OBSERVED",
+      "error_mechanism": "observed exception, signal, sanitizer finding, timeout, or NOT_OBSERVED",
+      "severity": "S1, S2, S3, S4, or NOT_ASSESSED",
+      "ticket": "issue id/link, TRIAGE_ONLY, NOT_CREATED, or NOT_OBSERVED",
+      "reproduction": "command, attempt count, outcome, and raw-log reference",
+      "disposition": "regression_candidate, duplicate, needs_reproduction, or rejected",
+      "evidence": "checksums, logs, environment manifest, and reviewer"
+    },
+    "severity_rule": "Do not assign S1-S4 without observed impact, reproducibility, and reviewer rationale."
+  },
+  "current_inventory": {
+    "status": "NOT_OBSERVED",
+    "unique_crash_count": "NOT_OBSERVED",
+    "verified_crashes": [],
+    "candidates": [
+      {
+        "unique_crash_id": "UNVERIFIED-CANDIDATE-001",
+        "status": "UNVERIFIED",
+        "input_path": "tests/fuzzing/minimized_inputs/crash_sample_01.bin",
+        "input_size_bytes": 305,
+        "input_sha256": "7954f64db226cd8c0624c95d685b288245160cebc0dae9e9fede642a63271981",
+        "repository_commit": "NOT_OBSERVED",
+        "stack_trace": "NOT_OBSERVED",
+        "call_stack_hash": "NOT_OBSERVED",
+        "error_mechanism": "NOT_OBSERVED",
+        "severity": "NOT_ASSESSED",
+        "ticket": "NOT_CREATED",
+        "reason": "Inventory file exists, but no raw campaign log, exit code, stack trace, or bounded reproduction evidence proves that it caused a crash.",
+        "disposition": "needs_reproduction"
+      }
+    ],
+    "crash_directory_observation": "Only README documentation was observed under tests/fuzzing/crashes/; no verified runtime crash artifact was observed."
+  },
+  "later_execution_approach": {
+    "status": "STATIC_CONFIGURATION_ONLY",
+    "host_commands_after_docker_remediation": [
+      "docker info",
+      "docker compose up -d",
+      "docker compose cp tests/fuzzing/. webserver:/tmp/fuzzing/",
+      "docker compose exec webserver sh -lc 'timeout 60s python3 /tmp/fuzzing/fuzz_parser.py -max_len=30720 /tmp/fuzzing/minimized_inputs/crash_sample_01.bin > /tmp/fuzzing/artifacts/raw/crash-sample-01-repro.log 2>&1; status=$?; printf %s\\n \"$status\" > /tmp/fuzzing/artifacts/raw/crash-sample-01-repro.exitcode; exit \"$status\"'",
+      "docker compose cp webserver:/tmp/fuzzing/artifacts/raw/. tests/fuzzing/artifacts/raw/"
+    ],
+    "stack_extraction_example": "docker compose exec webserver sh -lc 'python3 - <<\"PY\" 2>&1 | tee /tmp/fuzzing/artifacts/raw/crash-sample-01-trace.log\nimport runpy, traceback\ntry:\n    runpy.run_path(\"/tmp/fuzzing/fuzz_parser.py\", run_name=\"__main__\")\nexcept BaseException:\n    traceback.print_exc()\n    raise\nPY'",
+    "dedup_script_pseudocode": [
+      "for each verified raw trace: normalize frames; canonical = mechanism + LF + frames; call_stack_hash = sha256(canonical UTF-8)",
+      "group records by (error_mechanism, call_stack_hash)",
+      "write one unique-crash record per group and retain all member input paths/hashes"
+    ],
+    "evidence_gate": "Populate current_inventory only after raw log, exit code, stack trace, reproduction result, and provenance checks are retained."
+  },
+  "static_verification": {
+    "status": "PENDING_LOCAL_CHECK",
+    "required_checks": [
+      "parse this JSON",
+      "parse every JSON file under tests/fuzzing/artifacts/ independently",
+      "verify referenced files exist",
+      "verify candidate size and SHA-256",
+      "check Markdown links and headings",
+      "git diff --check"
+    ],
+    "not_run_by_policy": ["Docker health", "fuzz campaign", "long reproduction", "runtime stack extraction"]
+  }
+}
