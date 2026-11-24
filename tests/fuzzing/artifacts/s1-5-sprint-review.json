@@ -4,8 +4,10 @@
   "review_date": "2026-11-24",
   "review_type": "Sprint 1 Review, Retrospective and Overnight Run 1 readiness",
   "review_scope": {
-    "repository_head": "dc582f7e38b59199b023751162d9b14db8f88e41",
-    "reviewed_commit_range": "c90188705..dc582f7e3",
+    "review_base": "dc582f7e3",
+    "reviewed_commit": "c6c57433c",
+    "reviewed_commit_range": "dc582f7e3..c6c57433c",
+    "repository_head_before_s1_5_artifact": "dc582f7e38b59199b023751162d9b14db8f88e41",
     "reviewed_commits": [
       "c90188705 docs(fuzzing): record Sprint 1 baseline",
       "60d5c74d8 docs(sdd): add S1.1 implementer report",
@@ -27,6 +29,18 @@
     "assessment": "Static preparation and traceability are reviewable; Docker-dependent runtime execution, 30-minute smoke fuzzing, and Overnight Run 1 remain blocked/pending."
   },
   "deliverables": [
+    {
+      "id": "S1.0-local-paperless-runtime",
+      "owner": "A",
+      "items": [
+        "Docker Linux engine",
+        "Paperless-ngx Compose runtime",
+        "container health and service readiness"
+      ],
+      "status": "BLOCKED_RUNTIME",
+      "evidence": "Docker CLI and Compose configuration are available, but the Docker Linux engine/API is unavailable; no runtime health or local Paperless-ngx success is claimed.",
+      "remediation": "Owner A must start Docker Desktop, select the desktop-linux context, verify docker info, then run docker compose up -d and docker compose ps --all before marking this deliverable complete."
+    },
     {
       "id": "S1.1-baseline-and-backlog",
       "owner": "A/D",
@@ -117,9 +131,9 @@
     "performed_at": "2026-11-24",
     "checks": [
       {
-        "command": "Get-Content tests/fuzzing/artifacts/*.json | ConvertFrom-Json",
+        "command": "Get-ChildItem tests/fuzzing/artifacts/*.json | ForEach-Object { Get-Content -Raw $_.FullName | ConvertFrom-Json | Out-Null }",
         "result": "PASS",
-        "observed": "baseline-manifest.json, s1-2-corpus-audit.json, s1-3-static-evidence.json, and s1-4-verification.json parsed successfully."
+        "observed": "Each JSON artifact was parsed independently; baseline-manifest.json, s1-2-corpus-audit.json, s1-3-static-evidence.json, s1-4-verification.json, and s1-5-sprint-review.json parsed successfully."
       },
       {
         "command": "python -m py_compile tests/fuzzing/fuzz_parser.py",
@@ -147,10 +161,10 @@
         "observed": "248 local links checked; 0 broken local links. External, file, mailto, and anchor links were excluded."
       },
       {
-        "command": "git diff --check",
+        "command": "git diff --check dc582f7e3..c6c57433c",
         "result": "PASS",
         "exit_code": 0,
-        "scope_note": "Checked the pre-artifact worktree; unrelated existing changes were not modified."
+        "scope_note": "Checked the reviewed S1.5 commit range dc582f7e3..c6c57433c; unrelated existing changes were not modified."
       },
       {
         "command": "docker info",
