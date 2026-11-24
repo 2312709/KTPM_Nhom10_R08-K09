@@ -16,10 +16,13 @@
 | **Upstream Repository** | `https://github.com/paperless-ngx/paperless-ngx.git` |
 | **Release Tag** | `v2.12.1` |
 | **Commit SHA (Tag)** | `5f416a2b3478bd06569b0fa0d27cb0bb03ef0ecb` |
-| **Commit SHA (Nhánh Nhóm)** | `84000c96a` (nhánh `nhom10-qa-fuzzing`) |
+| **Commit SHA (Nhánh Nhóm)** | `169b8f2b1c6b0eb34065f18a20a79d5483cbff22` (nhánh `2312688_DuongVanMinh`, baseline S1.1) |
 | **Docker Image** | `ghcr.io/paperless-ngx/paperless-ngx:2.12.1` |
 | **Python** | `3.11+` |
 | **Fuzz Engine** | `atheris==2.3.0` (dựa trên LLVM libFuzzer) |
+
+Baseline S1.1 và kết quả kiểm tra cấu hình/runtime được lưu tại
+[`tests/fuzzing/artifacts/baseline-manifest.json`](tests/fuzzing/artifacts/baseline-manifest.json).
 
 ---
 
@@ -80,7 +83,7 @@ docker compose up -d
 
 ### Bước 3: Kiểm tra và truy cập
 ```bash
-# Kiểm tra trạng thái container (đảm bảo cả 3 đều Up)
+# Kiểm tra trạng thái container (broker, db, webserver và seed-samples)
 docker compose ps
 
 # Tạo tài khoản quản trị viên lần đầu
