@@ -92,6 +92,36 @@
       "evidence_required": ["unique-crash record", "severity rationale", "ticket id or NOT_CREATED", "disposition"]
     }
   ],
+  "ticket_fix_verify_close_handoff": {
+    "purpose": "Handoff after step 6; do not advance an UNVERIFIED candidate into a bug-fix or regression record.",
+    "gates": [
+      {
+        "stage": "ticket",
+        "entry_condition": "A unique-crash record is VERIFIED_REPRODUCED, or the issue is explicitly marked TRIAGE_ONLY.",
+        "required_fields": ["unique_crash_id", "reproduction evidence", "severity rationale", "owner", "ticket id or TRIAGE_ONLY"],
+        "unverified_candidate_rule": "crash_sample_01.bin remains needs_reproduction with ticket NOT_CREATED while its status is UNVERIFIED."
+      },
+      {
+        "stage": "fix",
+        "entry_condition": "Ticket is accepted by an owner and the failure mechanism is supported by a preserved stack/log artifact.",
+        "required_fields": ["ticket id", "fix commit", "changed files", "targeted failure mechanism", "reviewer"],
+        "rule": "No source fix is attributed to an UNVERIFIED or NOT_OBSERVED record."
+      },
+      {
+        "stage": "verify",
+        "entry_condition": "Fix commit is available in the same source/image provenance used for reproduction.",
+        "required_fields": ["pre-fix reproduction result", "post-fix result", "regression command", "exit code", "unexpected-exception result", "raw-log hash"],
+        "regression_rule": "Only a VERIFIED_REPRODUCED input may become a regression fixture; inventory files are enumerated but not asserted as crashes."
+      },
+      {
+        "stage": "close",
+        "entry_condition": "Targeted regression passes after the fix and no required evidence field is pending.",
+        "required_fields": ["ticket resolution", "verification commit", "regression artifact path", "reviewer approval", "closed_at"],
+        "pending_rule": "Keep the ticket open or TRIAGE_ONLY when Docker/runtime evidence, reproduction, or regression verification is still pending."
+      }
+    ],
+    "status": "STATIC_WORKFLOW_CONTRACT_RUNTIME_PENDING"
+  },
   "stack_trace_extraction": {
     "preferred_sources": [
       "Atheris/libFuzzer raw log",

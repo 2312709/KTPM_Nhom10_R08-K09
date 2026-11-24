@@ -1,0 +1,109 @@
+{
+  "schema_version": "1.0",
+  "task": "S2.8",
+  "recorded_at": "2026-11-24T00:00:00+07:00",
+  "artifact_status": "STATIC_REGRESSION_CONTRACT",
+  "runtime_status": "BLOCKED_RUNTIME",
+  "result_status": "PENDING_RUNTIME",
+  "purpose": "Bounded regression-test contract for minimized_inputs. No regression crash, parser pass, or fix verification is claimed.",
+  "decision": {
+    "test_file_created": false,
+    "reason": "Safe local execution is unavailable: Python cannot import django, pytest, paperless, or documents in this environment. Adding tests/fuzzing/test_regression.py would create an unexecutable import contract.",
+    "required_runtime_gate": [
+      "Install/use the repository-supported environment with Django, pytest, and Paperless source importable.",
+      "Run the bounded test against the repository source or an explicitly source-aligned image.",
+      "Capture exit code and raw-log hash before promoting any input to VERIFIED_REPRODUCED."
+    ]
+  },
+  "references": {
+    "triage_workflow": "tests/fuzzing/artifacts/s2-3-crash-triage.json",
+    "harness": "tests/fuzzing/fuzz_parser.py",
+    "part_h": "docs/07_Phan_H_Huong_Dan_Reproduce.md",
+    "minimized_inputs": "tests/fuzzing/minimized_inputs/",
+    "parser_target": "TextDocumentParser"
+  },
+  "inventory_enumeration": {
+    "directory": "tests/fuzzing/minimized_inputs/",
+    "files_observed": [
+      {
+        "path": "tests/fuzzing/minimized_inputs/crash_sample_01.bin",
+        "size_bytes": 305,
+        "sha256": "7954f64db226cd8c0624c95d685b288245160cebc0dae9e9fede642a63271981",
+        "triage_status": "UNVERIFIED",
+        "disposition": "needs_reproduction",
+        "regression_assertion": "EXCLUDED_UNTIL_VERIFIED_REPRODUCED"
+      }
+    ],
+    "enumeration_rule": "The future test must enumerate every regular file in this directory, report its path/size/SHA-256, and consult triage status before deciding whether it is a verified regression fixture.",
+    "candidate_rule": "crash_sample_01.bin is inventory only; it must not be blindly asserted as a crash regression."
+  },
+  "future_test_contract": {
+    "path": "tests/fuzzing/test_regression.py",
+    "status": "NOT_CREATED_RUNTIME_IMPORT_BLOCKED",
+    "bounded_scope": {
+      "max_inputs": "all regular files currently under minimized_inputs; no corpus expansion",
+      "max_input_size_bytes": 30720,
+      "timeout": "60 seconds per process/test invocation",
+      "no_docker": true,
+      "no_long_fuzz": true
+    },
+    "import_precedence": [
+      "paperless_text.parsers.TextDocumentParser",
+      "paperless.parsers.text.TextDocumentParser"
+    ],
+    "parser_contract": {
+      "input_file": "temporary file containing exact input bytes",
+      "mime_type": "text/plain",
+      "context_manager_branch": [
+        "parse(document_path=path, mime_type='text/plain', produce_archive=False)",
+        "get_text()",
+        "get_thumbnail(document_path=path, mime_type='text/plain')"
+      ],
+      "fallback_branch": [
+        "construct TextDocumentParser(logging_group=None)",
+        "parse(document_path=path, mime_type='text/plain')",
+        "get_text()",
+        "get_thumbnail(document_path=path, mime_type='text/plain')",
+        "cleanup() in finally"
+      ]
+    },
+    "exception_policy": {
+      "allowed_expected": ["ParseError", "UnicodeDecodeError", "ValueError", "OSError"],
+      "unexpected_exception_policy": "Fail the test and preserve type/message/traceback; do not catch MemoryError, RecursionError, AttributeError, IndexError, ZeroDivisionError, or other unexpected exceptions."
+    },
+    "classification_policy": {
+      "verified_reproduced": "Run parser contract and compare to a VERIFIED_REPRODUCED triage record with matching input SHA-256 and provenance.",
+      "unverified_inventory": "Enumerate and hash only; record UNVERIFIED and do not assert crash behavior.",
+      "not_observed": "Keep pending; never reinterpret as zero crashes or a passing regression."
+    }
+  },
+  "tdd_record": {
+    "status": "NOT_APPLICABLE_NO_TEST_CODE_CREATED",
+    "reason": "The runtime/import gate failed before a safe test module could be created. Therefore no test code was written and no red-green claim is made.",
+    "future_sequence": [
+      "RED: add one bounded test for verified inputs and observe the intended failure before implementation.",
+      "GREEN: add the minimal enumeration/parser-contract implementation.",
+      "VERIFY: run only tests/fuzzing/test_regression.py and inspect unexpected exceptions.",
+      "REFACTOR: only after focused green verification."
+    ]
+  },
+  "verification": {
+    "runtime_probe": {
+      "command": "python -c \"import django, pytest; import paperless.parsers.text, documents.parsers\"",
+      "result": "BLOCKED",
+      "observed": "ModuleNotFoundError: No module named 'django' (pytest, paperless, and documents were also unavailable to the local interpreter)."
+    },
+    "static_checks_required": [
+      "Parse every JSON artifact independently.",
+      "Verify minimized-input inventory size and SHA-256.",
+      "Verify triage workflow has six steps plus ticket/fix/verify/close handoff.",
+      "Run git diff --check.",
+      "Do not claim regression runtime or Docker evidence."
+    ],
+    "source_hashes": {
+      "tests/fuzzing/artifacts/s2-3-crash-triage.json": "72bdd9370e8a80aa4281606df494d84179d43094a7da94b27ef63f119abe3324",
+      "tests/fuzzing/minimized_inputs/crash_sample_01.bin": "7954f64db226cd8c0624c95d685b288245160cebc0dae9e9fede642a63271981"
+    },
+    "status": "PENDING_RUNTIME"
+  }
+}
