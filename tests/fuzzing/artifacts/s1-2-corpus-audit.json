@@ -1,0 +1,136 @@
+{
+  "schema_version": "1.0",
+  "task": "S1.2",
+  "recorded_at": "2026-11-24T15:30:00+07:00",
+  "purpose": "Audit the existing seed corpus, parser target mapping, test model, and fuzzing directory structure without recreating artifacts.",
+  "corpus": {
+    "directory": "tests/fuzzing/corpus",
+    "seed_pattern": "seed-*.(pdf|png)",
+    "seed_count": 8,
+    "generated_count": 47,
+    "total_file_count": 55,
+    "size_limit_bytes": 30000,
+    "generated_inputs_are_separate": true,
+    "generated_naming": "libFuzzer/Atheris hash-named files without the seed-* prefix; they remain in the same runtime corpus directory and are not seed records.",
+    "seeds": [
+      {
+        "name": "seed-01-simple.pdf",
+        "mime": "application/pdf",
+        "bytes": 22926,
+        "sha256": "1093cf6e32adbd16b06969df09215d42c4a3a8938cc18b39455953f08d1ff2ab",
+        "purpose": "Baseline one-page PDF with the smallest ordinary document structure."
+      },
+      {
+        "name": "seed-02-even-page.pdf",
+        "mime": "application/pdf",
+        "bytes": 3386,
+        "sha256": "56ccc378bb2e42ecb5868624878c18f0bbb7505d0787e69dba52adfef2d1c5d6",
+        "purpose": "Multi-page/even-page PDF boundary fixture."
+      },
+      {
+        "name": "seed-03-rtl.pdf",
+        "mime": "application/pdf",
+        "bytes": 11911,
+        "sha256": "57560ca0fbc9a6cff0bc94d68418653f207334b3815c13995b021824f801e687",
+        "purpose": "Right-to-left text and Unicode-oriented document fixture."
+      },
+      {
+        "name": "seed-04-simple.png",
+        "mime": "image/png",
+        "bytes": 7913,
+        "sha256": "1f29412fed222ae16cdb205194ac0d4c25831394a133ba21a88ec5e8ca949821",
+        "purpose": "Baseline PNG raster image for binary and thumbnail paths."
+      },
+      {
+        "name": "seed-05-noalpha.png",
+        "mime": "image/png",
+        "bytes": 6414,
+        "sha256": "08b1f93272ad1babde34e6712d50b368d9c4946a5c9391306296634ee866c31d",
+        "purpose": "PNG without alpha channel for image handling variation."
+      },
+      {
+        "name": "seed-06-mail-first.pdf",
+        "mime": "application/pdf",
+        "bytes": 6714,
+        "sha256": "0083afa89722b430189852ad769fb7a95942157fdf37ef74c3d99fa0364cdbef",
+        "purpose": "Mail-document PDF fixture with a different text/layout profile."
+      },
+      {
+        "name": "seed-07-mail-sample.png",
+        "mime": "image/png",
+        "bytes": 7057,
+        "sha256": "fd9f82d721fd3bc6a77ed821d479e39bf8dca939ffc1c37d7fcbfff152b094ac",
+        "purpose": "Mail-document raster fixture for image variation."
+      },
+      {
+        "name": "seed-08-no-dpi.png",
+        "mime": "image/png",
+        "bytes": 6980,
+        "sha256": "9203f9ec9274506fb8d968f5d148f916ec3528ef5434a883ec01d2bae69c1d6d",
+        "purpose": "PNG without DPI metadata for metadata/thumbnail boundary handling."
+      }
+    ],
+    "verification": {
+      "all_seed_files_exist": true,
+      "all_seed_files_under_limit": true,
+      "all_seed_signatures_match_extension": true,
+      "all_recorded_hashes_match": true,
+      "max_seed_bytes": 22926,
+      "verification_commands": [
+        "Get-ChildItem tests/fuzzing/corpus -File",
+        "Get-FileHash tests/fuzzing/corpus/seed-* -Algorithm SHA256"
+      ]
+    }
+  },
+  "target_mapping": {
+    "harness": "tests/fuzzing/fuzz_parser.py",
+    "entrypoint": "TestOneInput(data: bytes)",
+    "primary_import": "paperless.parsers.text.TextDocumentParser",
+    "primary_source": "src/paperless/parsers/text.py",
+    "compatibility_import": "paperless_text.parsers.TextDocumentParser",
+    "parse_error_import": "documents.parsers.ParseError",
+    "parse_error_source": "src/documents/parsers.py",
+    "runtime_contract": "Payload bytes are written to a temporary .txt file and parsed with MIME text/plain; seed filename extensions do not select a PDF or image parser.",
+    "mapping_verified_by": [
+      "tests/fuzzing/fuzz_parser.py",
+      "src/paperless/parsers/text.py",
+      "src/documents/parsers.py"
+    ]
+  },
+  "test_model": {
+    "input": "Non-empty bytes supplied to TestOneInput; empty input is skipped.",
+    "preconditions": [
+      "Python 3.11+, Atheris 2.3.0 and Django settings are available.",
+      "The webserver/container scratch area and corpus are readable/writable as required by the parser.",
+      "Campaign input length is bounded by -max_len=30720; initial seeds are below 30000 bytes.",
+      "The campaign runs in an isolated test environment without sensitive documents."
+    ],
+    "invariants": [
+      "Expected ParseError, UnicodeDecodeError, ValueError, and OSError are handled by the harness.",
+      "Unexpected exceptions remain visible to Atheris as findings.",
+      "Temporary payload files and parser resources are cleaned up after each invocation.",
+      "The parser contract returns text and may create a temporary thumbnail without an archive when produce_archive=False."
+    ]
+  },
+  "structure": {
+    "required_paths_present": [
+      "docs/01_Phan_A_Tong_Quan_He_Thong.md",
+      "docs/02_Phan_B_Kien_Truc_He_Thong.md",
+      "docs/03_Phan_C_Huong_Dan_Cai_Dat_Demo.md",
+      "docs/04_Phan_D_Ly_Thuyet_Fuzzing_Scope.md",
+      "docs/05_Phan_E_Thiet_Ke_Fuzz_Target_Corpus.md",
+      "tests/fuzzing/fuzz_parser.py",
+      "tests/fuzzing/README.md",
+      "tests/fuzzing/corpus",
+      "tests/fuzzing/crashes",
+      "tests/fuzzing/minimized_inputs"
+    ],
+    "result": "pass",
+    "note": "Existing corpus, crash, and minimized-input artifacts were preserved; no generated corpus file was recreated."
+  },
+  "runtime_blocker": {
+    "docker_health_check": "not_run_for_S1.2",
+    "reason": "Docker Desktop Linux engine is unavailable; this does not prevent static corpus/hash/parser/structure verification.",
+    "required_before": "S1.4/S1.5 integrated harness run"
+  }
+}

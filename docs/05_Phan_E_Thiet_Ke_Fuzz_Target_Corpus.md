@@ -49,20 +49,20 @@ Harness hiện gọi `parse()`, `get_text()` và `get_thumbnail()`, đồng th�
 
 ## 3. Seed Corpus ban đầu
 
-Các tệp dưới đây được chọn từ fixture kiểm thử đang có trong repository, không tải thêm dữ liệu bên ngoài. Bản sao phục vụ fuzzing được đặt trong `tests/fuzzing/corpus/`; bảng ghi kích thước tệp nguồn theo byte.
+Các tệp dưới đây được chọn từ fixture kiểm thử đang có trong repository, không tải thêm dữ liệu bên ngoài. Bản sao phục vụ fuzzing được đặt trong `tests/fuzzing/corpus/`; manifest audit đầy đủ MIME, kích thước, SHA-256 và mục đích là [`tests/fuzzing/artifacts/s1-2-corpus-audit.json`](../tests/fuzzing/artifacts/s1-2-corpus-audit.json).
 
-| Seed | Định dạng | Kích thước (byte) | Tệp nguồn trong repository |
-| --- | --- | ---: | --- |
-| `seed-01-simple.pdf` | PDF | 22.926 | `src/documents/tests/samples/simple.pdf` |
-| `seed-02-even-page.pdf` | PDF | 3.386 | `src/documents/tests/samples/double-sided-even.pdf` |
-| `seed-03-rtl.pdf` | PDF | 11.911 | `src/paperless/tests/samples/tesseract/rtl-test.pdf` |
-| `seed-04-simple.png` | PNG | 7.913 | `src/documents/tests/samples/simple.png` |
-| `seed-05-noalpha.png` | PNG | 6.414 | `src/documents/tests/samples/simple-noalpha.png` |
-| `seed-06-mail-first.pdf` | PDF | 6.714 | `src/paperless/tests/samples/mail/first.pdf` |
-| `seed-07-mail-sample.png` | PNG | 7.057 | `src/paperless/tests/samples/mail/sample.png` |
-| `seed-08-no-dpi.png` | PNG | 6.980 | `src/paperless/tests/samples/tesseract/simple-no-dpi.png` |
+| Seed | MIME | Kích thước (byte) | SHA-256 | Mục đích |
+| --- | --- | ---: | --- | --- |
+| `seed-01-simple.pdf` | `application/pdf` | 22.926 | `1093cf6e...d1ff2ab` | PDF cơ sở một trang |
+| `seed-02-even-page.pdf` | `application/pdf` | 3.386 | `56ccc378...d2f1c5d6` | Biên PDF nhiều trang/chẵn |
+| `seed-03-rtl.pdf` | `application/pdf` | 11.911 | `57560ca0...f801e687` | Văn bản RTL/Unicode |
+| `seed-04-simple.png` | `image/png` | 7.913 | `1f29412f...a949821` | Ảnh PNG cơ sở |
+| `seed-05-noalpha.png` | `image/png` | 6.414 | `08b1f932...e866c31d` | PNG không alpha |
+| `seed-06-mail-first.pdf` | `application/pdf` | 6.714 | `0083afa8...64cdbef` | PDF mẫu thư |
+| `seed-07-mail-sample.png` | `image/png` | 7.057 | `fd9f82d7...52b094ac` | Ảnh mẫu thư |
+| `seed-08-no-dpi.png` | `image/png` | 6.980 | `9203f9ec...e69c1d6d` | PNG không metadata DPI |
 
-Tổng cộng có 8 seed PDF/PNG; kích thước lớn nhất là 22.926 byte, nhỏ hơn ngưỡng 30.000 byte. Các fixture được giữ nguyên nội dung khi sao chép. Phần mở rộng giúp nhận biết định dạng seed, nhưng harness không dùng phần mở rộng đó để chọn parser.
+Tổng cộng có 8 seed PDF/PNG; kích thước lớn nhất là 22.926 byte, nhỏ hơn ngưỡng 30.000 byte. Ngoài 8 seed, thư mục hiện có 47 file generated hash-named từ các phiên trước; chúng được giữ nguyên và không được tính vào seed manifest. Các fixture được giữ nguyên nội dung khi sao chép. Phần mở rộng giúp nhận biết định dạng seed, nhưng harness không dùng phần mở rộng đó để chọn parser.
 
 ## 4. Phân tích biên và quy trình chạy ổn định
 

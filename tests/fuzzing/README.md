@@ -9,6 +9,7 @@
 - Packages: `atheris==2.3.0`, `django`, `pillow`.
 
 ## 3. Hướng dẫn Lệnh Chạy Thực Thi (Execution Commands)
+- Seed corpus chuẩn gồm 8 file `seed-*` trong `tests/fuzzing/corpus/`, mỗi file là PDF/PNG dưới 30 KB. Các file hash-named còn lại trong thư mục là generated inputs và không được xem là seed mới; chi tiết MIME, SHA-256 và mục đích xem trong `tests/fuzzing/artifacts/s1-2-corpus-audit.json`.
 - **Chạy Fuzzing Harness với bộ Seed Corpus:**
   `docker compose exec webserver python3 /usr/src/paperless/tests/fuzzing/fuzz_parser.py /usr/src/paperless/tests/fuzzing/corpus/`
 - **Chạy Tái hiện Lỗi (Reproduce Crash Sample) từ Input Tối giản:**

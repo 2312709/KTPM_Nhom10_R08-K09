@@ -157,18 +157,16 @@ classDiagram
   - Khi Fuzzing nạp bất kỳ dữ liệu nhị phân ngẫu nhiên (malformed bytes) nào vào parser, hệ thống bắt buộc phải bắt được ngoại lệ và ném về `ParseError`.
   - Nếu xuất hiện ngoại lệ không mong muốn (ví dụ `UnicodeDecodeError`, `IndexError`, `ZeroDivisionError` hoặc tệ hơn là C-level `Segmentation Fault` từ thư viện C), thì đó là một lỗi tiềm ẩn (Defect/Crash) cần báo cáo.
 
-### Module 2: `paperless-ngx/src/paperless/parsers/tesseract.py` (Bộ Giải mã PDF & Ảnh Raster)
-- **Tập tin:** [`paperless-ngx/src/paperless/parsers/tesseract.py`](file:///d:/KTPM/KTPM_Nhom10_R08-K09/paperless-ngx/src/paperless/parsers/tesseract.py)
+### Module 2: `src/paperless/parsers/text.py` (Fuzz target hiện tại)
+- **Tập tin:** [`src/paperless/parsers/text.py`](../src/paperless/parsers/text.py)
+- **Mapping:** `tests/fuzzing/fuzz_parser.py` import `paperless.parsers.text.TextDocumentParser`; `documents.parsers.ParseError` là lớp lỗi được harness xử lý.
+- **Giới hạn:** Harness ghi bytes vào file `.txt` tạm và truyền MIME `text/plain`, nên seed PDF/PNG hiện là byte seed chứ không kích hoạt PDF/image parser.
 - **Các thành phần cốt lõi:**
-  - `class RasterAndPdfParser(DocumentParser)`: Bộ giải mã mặc định và quan trọng nhất của Paperless-ngx. Hỗ trợ các định dạng: `application/pdf`, `image/png`, `image/jpeg`, `image/tiff`, `image/webp`.
-  - Thao tác tệp PDF thông qua `pikepdf` và `pdf2image` (dựa trên `pdftoppm` của Poppler).
-  - Tiền xử lý hình ảnh qua thư viện `Pillow` (PIL) và gọi chương trình `tesseract` để sinh ra file OCR dạng PDF hoặc HOCR.
-- **Ý nghĩa kiểm thử (Fuzz Target Chính):**
-  - Đây là đối tượng trực tiếp để Thành viên B viết kịch bản `fuzz_parser.py` (sử dụng thư viện `Atheris` hoặc `libFuzzer`).
-  - Các vị trí dễ phát sinh lỗi:
-    - Giải mã Header của tệp PDF (`pikepdf.open()` khi gặp cấu trúc XRef table bị lỗi).
-    - Phân tích màu sắc hình ảnh trong `Pillow` (`Image.open()` khi gặp file ảnh có kích thước giả mạo gây Decompression Bomb).
-    - Lệnh gọi Subprocess đến Tesseract khi tham số hoặc dữ liệu OCR chứa ký tự byte điều khiển (Null bytes, shell injection characters).
+  - `class TextDocumentParser`: đọc nội dung từ file và cung cấp `parse()`, `get_text()` và `get_thumbnail()` cho contract mà harness đang gọi.
+  - `src/paperless/parsers/utils.py`: hỗ trợ đọc/giải mã bytes với xử lý Unicode lỗi.
+- **Ý nghĩa kiểm thử:**
+  - Các vị trí cần quan sát là giải mã Unicode, đọc file tạm, tạo thumbnail và cleanup tài nguyên; lỗi ngoài nhóm expected exception phải được Atheris ghi nhận.
+  - `tesseract.py` thuộc luồng PDF/ảnh/OCR của hệ thống và có thể là target pivot có điều kiện, không phải target chính trong S1.2.
 
 ### Module 3: `paperless-ngx/src/documents/consumer.py` (Tiến trình Tiêu thụ & Điều phối Pipeline)
 - **Tập tin:** [`paperless-ngx/src/documents/consumer.py`](file:///d:/KTPM/KTPM_Nhom10_R08-K09/paperless-ngx/src/documents/consumer.py)
