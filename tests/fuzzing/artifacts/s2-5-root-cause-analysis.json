@@ -1,0 +1,125 @@
+{
+  "artifact": "S2.5 Root Cause Analysis",
+  "days": "15-16",
+  "recorded_at": "2026-11-24T00:00:00+07:00",
+  "artifact_status": "SOURCE_GROUNDED_NO_VERIFIED_CRASH",
+  "runtime_status": "BLOCKED_RUNTIME",
+  "evidence_status": "NO_VERIFIED_CRASH",
+  "purpose": "Repository-visible RCA record and source-grounded parser behavior note. This artifact does not claim that a crash occurred, was reproduced, or has a root cause.",
+  "references": {
+    "parser_source": "src/paperless/parsers/text.py",
+    "parser_utilities": "src/paperless/parsers/utils.py",
+    "fuzz_harness": "tests/fuzzing/fuzz_parser.py",
+    "campaign_schema": "tests/fuzzing/artifacts/s2-2-campaign-metrics-schema.json",
+    "crash_triage": "tests/fuzzing/artifacts/s2-3-crash-triage.json",
+    "minimize_or_coverage": "tests/fuzzing/artifacts/s2-4-minimize-or-coverage.json",
+    "part_g": "docs/06_Phan_G_Ket_Qua_Metrics_Crash_RCA.md"
+  },
+  "no_verified_crash_record": {
+    "record_id": "NO-VERIFIED-CRASH-001",
+    "status": "NO_VERIFIED_CRASH",
+    "failure": "No runtime failure is established by the available evidence.",
+    "error": "No verified exception, process exit, signal, sanitizer report, or stack trace is available.",
+    "fault": "NOT_ASSESSED: a fault cannot be assigned without a verified failure and reproducible evidence.",
+    "source_file_line": "NOT_APPLICABLE_FOR_CRASH_RCA",
+    "mechanism": "NOT_OBSERVED",
+    "input": {
+      "path": "tests/fuzzing/minimized_inputs/crash_sample_01.bin",
+      "size_bytes": 305,
+      "sha256": "7954f64db226cd8c0624c95d685b288245160cebc0dae9e9fede642a63271981",
+      "status": "UNVERIFIED_CANDIDATE_INVENTORY_ONLY",
+      "limitation": "The candidate is not evidence of a crash; candidate-specific replay and runtime logs are pending Docker availability."
+    },
+    "expected": "A verified RCA requires a reproducible failure, preserved raw output, a stable stack trace or equivalent evidence, and provenance.",
+    "actual": "Campaign execution, candidate replay, stack extraction, crash count, and unique-crash count are NOT_OBSERVED/PENDING_RUNTIME.",
+    "severity": "NOT_ASSESSED",
+    "ticket": "NOT_CREATED",
+    "disposition": "needs_reproduction",
+    "evidence_status": "NO_VERIFIED_CRASH",
+    "evidence": [
+      "tests/fuzzing/artifacts/s2-2-campaign-metrics-schema.json: runtime metrics and crash fields are PENDING_RUNTIME/NOT_OBSERVED",
+      "tests/fuzzing/artifacts/s2-3-crash-triage.json: candidate is UNVERIFIED and replay is NOT_EXECUTED",
+      "tests/fuzzing/artifacts/s2-4-minimize-or-coverage.json: branch execution is runtime-blocked",
+      "Docker runtime is unavailable; no raw campaign log or verified stack trace is present"
+    ]
+  },
+  "source_grounded_parser_behavior": [
+    {
+      "behavior_id": "PARSER-BEHAVIOR-001",
+      "failure": "Malformed or non-UTF-8 bytes supplied to the text parser",
+      "error": "Initial decode may raise UnicodeDecodeError; the utility catches it and decodes UTF-8 with errors=replace.",
+      "fault": "No fault established. This is the implemented fallback behavior, not a crash RCA.",
+      "source_file_line": [
+        "src/paperless/parsers/text.py:164-187",
+        "src/paperless/parsers/utils.py:196-230"
+      ],
+      "mechanism": "TextDocumentParser.parse() delegates to read_file_handle_unicode_errors(). The utility selects utf-16 for UTF-16 BOM, utf-8-sig for UTF-8 BOM, otherwise utf-8; a UnicodeDecodeError falls back to UTF-8 errors=replace.",
+      "input": "Any text/plain byte input accepted by the harness; no specific crash input is claimed.",
+      "input_sha256": "NOT_APPLICABLE",
+      "expected": "Parsing returns text with replacement characters for undecodable byte sequences, subject to ordinary I/O failures.",
+      "actual": "Source inspection only; runtime behavior for the campaign input set is NOT_OBSERVED.",
+      "severity": "NOT_ASSESSED",
+      "ticket": "NOT_CREATED",
+      "evidence_status": "SOURCE_VERIFIED_RUNTIME_PENDING"
+    },
+    {
+      "behavior_id": "PARSER-BEHAVIOR-002",
+      "failure": "NUL bytes present in decoded text",
+      "error": "No exception is expected from the utility solely because decoded text contains NUL; the returned text removes NUL characters.",
+      "fault": "No fault established. NUL removal is an intentional storage-safety behavior documented in source.",
+      "source_file_line": "src/paperless/parsers/utils.py:232-233",
+      "mechanism": "read_file_handle_unicode_errors() returns text.replace(\"\\x00\", \"\") after decoding, to avoid PostgreSQL text NUL rejection.",
+      "input": "Any input containing byte 0x00; no crash input is claimed.",
+      "input_sha256": "NOT_APPLICABLE",
+      "expected": "Decoded output contains no NUL character.",
+      "actual": "Source inspection only; runtime assertion is NOT_OBSERVED.",
+      "severity": "NOT_ASSESSED",
+      "ticket": "NOT_CREATED",
+      "evidence_status": "SOURCE_VERIFIED_RUNTIME_PENDING"
+    },
+    {
+      "behavior_id": "PARSER-BEHAVIOR-003",
+      "failure": "Thumbnail generation receives large or malformed text content",
+      "error": "get_thumbnail() reads at most 100,000 characters, substitutes undecodable text with errors=replace, and uses a placeholder for files over 50 MiB.",
+      "fault": "No fault established. Pillow rendering and WebP output require runtime verification and are not a verified crash mechanism.",
+      "source_file_line": "src/paperless/parsers/text.py:227-263",
+      "mechanism": "The method bounds preview input, renders an RGB image, draws text with the configured font, and saves thumb.webp in the parser temporary directory.",
+      "input": "The harness invokes get_thumbnail() after parse() for each non-empty input; no specific crash input is claimed.",
+      "input_sha256": "NOT_APPLICABLE",
+      "expected": "A WebP thumbnail path is returned when runtime dependencies and file access are available.",
+      "actual": "Source inspection only; thumbnail runtime result is NOT_OBSERVED.",
+      "severity": "NOT_ASSESSED",
+      "ticket": "NOT_CREATED",
+      "evidence_status": "SOURCE_VERIFIED_RUNTIME_PENDING"
+    }
+  ],
+  "harness_scope_and_limitations": {
+    "source_file_line": [
+      "tests/fuzzing/fuzz_parser.py:34-43",
+      "tests/fuzzing/fuzz_parser.py:46-90",
+      "tests/fuzzing/fuzz_parser.py:97-102"
+    ],
+    "observed_static_contract": "The harness resolves paperless_text.parsers.TextDocumentParser first and falls back to paperless.parsers.text.TextDocumentParser; it writes each non-empty input to a temporary file, calls parse(), get_text(), and get_thumbnail(), catches ParseError, UnicodeDecodeError, ValueError, and OSError, and removes the temporary file in finally.",
+    "limitation": "The harness does not itself verify return values, WebP validity, cleanup outcomes, campaign metrics, or a candidate-specific replay. Those require runtime evidence described by S2.2-S2.4.",
+    "interpretation_rule": "NOT_OBSERVED, PENDING_RUNTIME, and UNVERIFIED must not be interpreted as zero crashes, a pass result, or an assigned severity."
+  },
+  "static_verification": {
+    "status": "PENDING_LOCAL_CHECK",
+    "required_checks": [
+      "Parse this JSON with Python utf-8 and PowerShell ConvertFrom-Json",
+      "Parse every JSON file under tests/fuzzing/artifacts/ independently",
+      "Verify source file and referenced artifact paths exist",
+      "Verify candidate size and SHA-256",
+      "Check Markdown headings and links for the referenced Part G",
+      "git diff --check"
+    ],
+    "runtime_not_run_by_policy": [
+      "Docker health",
+      "long fuzz campaign",
+      "candidate replay",
+      "stack extraction",
+      "minimization",
+      "coverage collection"
+    ]
+  }
+}
