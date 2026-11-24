@@ -10,7 +10,7 @@ Task S1.1 was implemented and committed. The repository/configuration baseline i
 
 - Inspected the current branch, repository commit, remote, Paperless version metadata, fuzz harness, parser source, seed corpus, Docker Compose files, `README_NHOM10.md`, and existing working-tree changes.
 - Added a reproducible Sprint 1 baseline manifest at `tests/fuzzing/artifacts/baseline-manifest.json`.
-- Recorded branch `2312688_DuongVanMinh), baseline commit `169b8f2b1c6b0eb34065f18a20a79d5483cbff22`, Paperless image/tag `ghcr.io/paperless-ngx/paperless-ngx:2.12.1`, Compose project/services, actual parser mapping, 8 seed files with byte counts/SHA-256, configuration result, runtime blocker, and board/backlog ruling.
+- Recorded branch `2312688_DuongVanMinh`, baseline commit `169b8f2b1c6b0eb34065f18a20a79d5483cbff22`, Paperless image/tag `ghcr.io/paperless-ngx/paperless-ngx:2.12.1`, Compose project/services, actual parser mapping, 8 seed files with byte counts/SHA-256, configuration result, runtime blocker, and board/backlog ruling.
 - Updated `README_NHOM10.md` only where the existing baseline was stale or incomplete: current branch/SHA, baseline-manifest link, and the four Compose services.
 - Did not recreate or modify the existing harness, corpus, crash sample, minimized input, or report documents.
 - Did not run a long fuzz campaign.
@@ -195,3 +195,26 @@ Exact output:
     diff_check_exit=0
 
 No fuzz campaign, Docker startup, source-code change, or unrelated-file change was made in this fix round.
+
+## Fix Round 2 — Stale Ruling and Typo Evidence
+
+- Updated only `board_and_backlog.ruling` in `tests/fuzzing/artifacts/baseline-manifest.json` to reference `tests/fuzzing/artifacts/sprint-1-backlog.md` as the repository-visible ownership record while retaining the unavailable external-board statement.
+- Fixed the missing closing backtick in the report's recorded branch value.
+
+Focused verification commands and output:
+
+    $m = Get-Content -Raw 'tests/fuzzing/artifacts/baseline-manifest.json' | ConvertFrom-Json
+    if ($m.board_and_backlog.ruling -notmatch 'tests/fuzzing/artifacts/sprint-1-backlog.md' -or $m.board_and_backlog.ruling -notmatch 'No Trello/Jira/Discord external board was available') { throw 'ruling mismatch' }
+    if ($m.seed_corpus.Count -ne 8) { throw 'seed manifest count mismatch' }
+    Write-Output 'manifest_json=valid'
+    Write-Output 'board_ruling=repository backlog referenced; external board unavailable retained'
+    Write-Output 'seed_count=8'
+
+    manifest_json=valid
+    board_ruling=repository backlog referenced; external board unavailable retained
+    seed_count=8
+
+    git diff --check
+    diff_check_exit=0
+
+No fuzz campaign or unrelated-file change was made in fix round 2.

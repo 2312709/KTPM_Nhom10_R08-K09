@@ -90,7 +90,7 @@
   "hash_convention": "SHA-256 values are recorded as uppercase hexadecimal; the repository commit is lowercase Git hex.",
   "board_and_backlog": {
     "status": "not verifiable from repository",
-    "ruling": "No Trello/Jira/Discord board was available through this workspace. Sprint Goal and task ownership remain in the implementation plan; the team must record the board link and owners externally before Sprint 1 review."
+    "ruling": "Repository-visible ownership record: tests/fuzzing/artifacts/sprint-1-backlog.md. No Trello/Jira/Discord external board was available through this workspace; the team must record an external board link there before Sprint 1 review if such a board is required."
   },
   "next_gate": "Start Docker Desktop Linux engine, rerun runtime checks, then proceed to S1.2/S1.3. No long fuzz campaign was run for S1.1."
 }
