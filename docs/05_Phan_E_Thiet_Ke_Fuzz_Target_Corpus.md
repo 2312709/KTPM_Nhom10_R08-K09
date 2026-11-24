@@ -78,23 +78,30 @@ Tổng cộng có 8 seed PDF/PNG; kích thước lớn nhất là 22.926 byte, n
 
 ### 4.2. Chạy thử harness trong 30 phút
 
-Điều kiện chạy theo hướng dẫn Phần F: Docker Compose đã khởi động và container `webserver` đang hoạt động. Lệnh seed-only 30 phút dưới đây truyền trực tiếp đúng 8 file `seed-*`, không truyền 47 generated input; `-max_len=30720` giới hạn mọi payload do fuzzer sinh ở 30 KiB (30 × 1024), phù hợp với yêu cầu kích thước seed/campaign:
+Điều kiện chạy theo hướng dẫn Phần F: Docker Compose đã khởi động và container `webserver` đang hoạt động. Vì `docker-compose.yml` không mount repository vào `webserver`, trước khi chạy phải stage harness và corpus vào vùng tạm của container (các lệnh này chỉ sao chép artifact hiện có, không sửa 55 file corpus trong repository):
 
 ```bash
-docker compose exec webserver python3 /usr/src/paperless/tests/fuzzing/fuzz_parser.py \
-  -max_total_time=1800 \
-  -max_len=30720 \
-  /usr/src/paperless/tests/fuzzing/corpus/seed-01-simple.pdf \
-  /usr/src/paperless/tests/fuzzing/corpus/seed-02-even-page.pdf \
-  /usr/src/paperless/tests/fuzzing/corpus/seed-03-rtl.pdf \
-  /usr/src/paperless/tests/fuzzing/corpus/seed-04-simple.png \
-  /usr/src/paperless/tests/fuzzing/corpus/seed-05-noalpha.png \
-  /usr/src/paperless/tests/fuzzing/corpus/seed-06-mail-first.pdf \
-  /usr/src/paperless/tests/fuzzing/corpus/seed-07-mail-sample.png \
-  /usr/src/paperless/tests/fuzzing/corpus/seed-08-no-dpi.png
+docker compose exec webserver mkdir -p /tmp/fuzzing
+docker compose cp tests/fuzzing/. webserver:/tmp/fuzzing/
 ```
 
-Để chạy merged corpus (8 seed + 47 generated input), dùng riêng đường dẫn thư mục: `/usr/src/paperless/tests/fuzzing/corpus/`. Hai chế độ chỉ tham chiếu file hiện có; không tạo bản sao seed hay viết lại generated input.
+Lệnh seed-only 30 phút dưới đây truyền trực tiếp đúng 8 file `seed-*`, không truyền 47 generated input; `-max_len=30720` giới hạn mọi payload do fuzzer sinh ở 30 KiB (30 × 1024), phù hợp với yêu cầu kích thước seed/campaign:
+
+```bash
+docker compose exec webserver python3 /tmp/fuzzing/fuzz_parser.py \
+  -max_total_time=1800 \
+  -max_len=30720 \
+  /tmp/fuzzing/corpus/seed-01-simple.pdf \
+  /tmp/fuzzing/corpus/seed-02-even-page.pdf \
+  /tmp/fuzzing/corpus/seed-03-rtl.pdf \
+  /tmp/fuzzing/corpus/seed-04-simple.png \
+  /tmp/fuzzing/corpus/seed-05-noalpha.png \
+  /tmp/fuzzing/corpus/seed-06-mail-first.pdf \
+  /tmp/fuzzing/corpus/seed-07-mail-sample.png \
+  /tmp/fuzzing/corpus/seed-08-no-dpi.png
+```
+
+Để chạy merged corpus (8 seed + 47 generated input), dùng riêng đường dẫn thư mục đã stage: `/tmp/fuzzing/corpus/`. Hai chế độ chỉ tham chiếu file hiện có; không tạo bản sao seed hay viết lại generated input.
 
 Ghi nhận phiên chạy riêng: thời điểm bắt đầu/kết thúc, commit đang kiểm thử, lệnh và tham số, trạng thái container, lượt chạy/coverage do Atheris báo cáo, CPU/bộ nhớ nếu theo dõi được, cùng mọi crash/timeout/artifact. Chỉ kết luận ổn định trong phạm vi target, corpus và cấu hình đã chạy; không diễn giải việc không có crash thành bằng chứng tuyệt đối về độ an toàn.
 

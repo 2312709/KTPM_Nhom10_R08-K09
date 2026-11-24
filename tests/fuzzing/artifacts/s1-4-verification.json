@@ -1,0 +1,50 @@
+{
+  "schema_version": "1.0",
+  "task": "S1.4",
+  "recorded_at": "2026-11-24T16:00:00+07:00",
+  "purpose": "Bounded integration and documentation audit for the existing fuzzing corpus and documents A-E.",
+  "repository_head_at_audit": "0e445dd5de9471f46b7c60cc4f32bfa7ea1b8872",
+  "change_scope": {
+    "corpus_files_modified": false,
+    "corpus_counts": {"total": 55, "seed": 8, "generated": 47},
+    "files_changed": [
+      "docs/05_Phan_E_Thiet_Ke_Fuzz_Target_Corpus.md",
+      "tests/fuzzing/artifacts/s1-4-verification.json"
+    ],
+    "reason": "Aligned Part E execution paths with the existing /tmp/fuzzing staging procedure; no other documentation gap remained."
+  },
+  "checks": {
+    "corpus_count_and_seed_hashes": "PASS",
+    "docker_compose_config_quiet": "PASS",
+    "harness_ast_contract": "PASS",
+    "py_compile": "PASS",
+    "parser_target_and_import_precedence": "PASS",
+    "max_len_30720": "PASS",
+    "expected_exceptions": "PASS",
+    "paths_and_staging_commands": "PASS",
+    "input_preconditions_invariants": "PASS",
+    "diagram_and_runtime_evidence_status": "PASS",
+    "version_and_commit_claims": "PASS",
+    "json_validation": "PASS",
+    "git_diff_check": "PASS"
+  },
+  "bounded_commands": [
+    "docker compose config --quiet",
+    "python -m py_compile tests/fuzzing/fuzz_parser.py",
+    "python -c \"import ast, pathlib; ast.parse(pathlib.Path('tests/fuzzing/fuzz_parser.py').read_text(encoding='utf-8'))\"",
+    "PowerShell audit: corpus counts, seed sizes/SHA-256, manifests, target/import order, commands, paths, terminology, and evidence markers",
+    "git diff --check"
+  ],
+  "manifest_sha256": {
+    "baseline-manifest.json": "FCF6F94DA0C19B27D6144CFD826DBBC5F40F2B26E5B65FE044A4CBC056D648B1",
+    "s1-2-corpus-audit.json": "3DD2DD5FD60D66663F6CB699542DC95D55134016A3728B6A865498A27EC331E5",
+    "s1-3-static-evidence.json": "30C32FE4E140AFE88FAC5421B6F3E3ACE246C13F1D7C65994148244882DB3125"
+  },
+  "runtime": {
+    "docker_engine": "BLOCKED",
+    "observed_blocker": "Docker Desktop Linux engine unavailable: permission denied while connecting to npipe:////./pipe/dockerDesktopLinuxEngine.",
+    "not_run": ["seed-only fuzz command", "merged fuzz command", "30-minute campaign", "application runtime flow"],
+    "ruling": "No runtime health, fuzz result, crash result, or application success is claimed. Re-run after Docker engine is available."
+  },
+  "result": "S1.4 static/bounded audit passed; runtime portion remains blocked by Docker availability."
+}
