@@ -1,0 +1,49 @@
+name: Paperless-ngx Automated QA & Regression Pipeline
+
+on:
+  push:
+    branches: [ main, develop, nhom10-qa-fuzzing ]
+  pull_request:
+    branches: [ main, nhom10-qa-fuzzing ]
+
+jobs:
+  automated-qa-and-regression:
+    name: Regression Testing & Smoke Fuzzing
+    runs-on: ubuntu-latest
+    steps:
+      - name: 1. Checkout Code
+        uses: actions/checkout@v4
+
+      - name: 2. Set up Python Environment
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: 3. Install Test Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pytest pytest-django atheris pillow django coverage
+
+      - name: 4. Execute Regression Testing (Pytest)
+        run: |
+          # Chạy kiểm thử hồi quy trên toàn bộ các mẫu crash/minimized input trong quá khứ
+          pytest tests/fuzzing/test_regression.py -v
+
+      - name: 5. Execute Automated Fuzzing Smoke Test (Deterministic Seed 1337)
+        run: |
+          # Chạy Fuzzing kiểm tra nhanh (Smoke Test) với seed cố định để đảm bảo tính tất định
+          python3 tests/fuzzing/fuzz_parser.py tests/fuzzing/corpus/ -runs=1000 -seed=1337
+
+      - name: 6. Generate Code Coverage Report
+        if: always()
+        run: |
+          coverage run -m pytest tests/fuzzing/test_regression.py
+          coverage report -m
+          coverage html -d docs/coverage_html
+
+      - name: 7. Upload Test Artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-coverage-report
+          path: docs/coverage_html/

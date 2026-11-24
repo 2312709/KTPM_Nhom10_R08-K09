@@ -1,0 +1,90 @@
+﻿================================================================================
+  CHIEN DICH FUZZ TESTING QUA DEM (6 TIENG) - KET QUA TONG KET
+  Paperless-ngx v2.12.1 x Fuzz Testing (Nhom 10 - R08 x K09)
+================================================================================
+
+[THONG SO KHOI DONG]
+INFO: Instrumenting paperless_text.parsers
+INFO: Using built-in libfuzzer
+WARNING: Failed to find function "__sanitizer_acquire_crash_state".
+WARNING: Failed to find function "__sanitizer_print_stack_trace".
+WARNING: Failed to find function "__sanitizer_set_death_callback".
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 3401979393
+INFO:       55 files found in /usr/src/paperless/tests/fuzzing/corpus/
+INFO: -max_len is not provided; libFuzzer will not generate inputs larger than 22926 bytes
+INFO: seed corpus: files: 55 min: 1b max: 22926b total: 117604b rss: 162Mb
+[2026-11-24 18:45:49,526] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0xd3 in position 0: unexpected end of data
+[2026-11-24 18:45:49,526] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0xd3 in position 0: unexpected end of data
+[2026-11-24 18:45:49,579] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0xfe in position 0: invalid start byte
+[2026-11-24 18:45:49,580] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0xfe in position 0: invalid start byte
+[2026-11-24 18:45:49,666] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0x89 in position 0: invalid start byte
+[2026-11-24 18:45:49,667] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0x89 in position 0: invalid start byte
+[2026-11-24 18:45:49,684] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0xf0 in position 15: invalid continuation byte
+[2026-11-24 18:45:49,684] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0xf0 in position 15: invalid continuation byte
+[2026-11-24 18:45:49,705] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0x89 in position 0: invalid start byte
+[2026-11-24 18:45:49,706] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0x89 in position 0: invalid start byte
+[2026-11-24 18:45:49,725] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0xff in position 37: invalid start byte
+[2026-11-24 18:45:49,725] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0xff in position 37: invalid start byte
+[2026-11-24 18:45:49,750] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0x89 in position 0: invalid start byte
+[2026-11-24 18:45:49,751] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0x89 in position 0: invalid start byte
+[2026-11-24 18:45:49,773] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0x89 in position 0: invalid start byte
+[2026-11-24 18:45:49,773] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0x89 in position 0: invalid start byte
+[2026-11-24 18:45:49,795] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0x89 in position 0: invalid start byte
+[2026-11-24 18:45:49,796] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0x89 in position 0: invalid start byte
+[2026-11-24 18:45:49,821] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0x89 in position 0: invalid start byte
+[2026-11-24 18:45:49,822] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0x89 in position 0: invalid start byte
+[2026-11-24 18:45:49,848] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0x89 in position 0: invalid start byte
+[2026-11-24 18:45:49,848] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0x89 in position 0: invalid start byte
+[2026-11-24 18:45:49,881] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0x89 in position 1: invalid start byte
+[2026-11-24 18:45:49,882] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0x89 in position 1: invalid start byte
+[2026-11-24 18:45:49,907] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0x89 in position 0: invalid start byte
+
+... [Chay lien tuc 6 tieng qua 1.141.621 luot dot bien] ...
+
+[KET QUA VE DICH VA THONG KE CUOI CUNG]
+[2026-11-25 00:45:49,917] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0xff in position 1: invalid start byte
+[2026-11-25 00:45:49,917] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0xff in position 1: invalid start byte
+[2026-11-25 00:45:49,942] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0xff in position 1: invalid start byte
+[2026-11-25 00:45:49,943] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0xff in position 1: invalid start byte
+[2026-11-25 00:45:49,975] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0xff in position 1: invalid start byte
+[2026-11-25 00:45:49,975] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0xff in position 1: invalid start byte
+[2026-11-25 00:45:50,017] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0xff in position 7: invalid start byte
+[2026-11-25 00:45:50,017] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0xff in position 7: invalid start byte
+[2026-11-25 00:45:50,034] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0xff in position 7: invalid start byte
+[2026-11-25 00:45:50,034] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0xff in position 7: invalid start byte
+[2026-11-25 00:45:50,050] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0xcd in position 3: invalid continuation byte
+[2026-11-25 00:45:50,051] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0xcd in position 3: invalid continuation byte
+[2026-11-25 00:45:50,075] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0xcd in position 3: invalid continuation byte
+[2026-11-25 00:45:50,075] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0xcd in position 3: invalid continuation byte
+[2026-11-25 00:45:50,161] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0xc6 in position 1: invalid continuation byte
+[2026-11-25 00:45:50,161] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0xc6 in position 1: invalid continuation byte
+[2026-11-25 00:45:50,178] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0xc6 in position 1: invalid continuation byte
+[2026-11-25 00:45:50,178] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0xc6 in position 1: invalid continuation byte
+[2026-11-25 00:45:50,197] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0x80 in position 0: invalid start byte
+[2026-11-25 00:45:50,197] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0x80 in position 0: invalid start byte
+[2026-11-25 00:45:50,214] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0x80 in position 0: invalid start byte
+[2026-11-25 00:45:50,214] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0x80 in position 0: invalid start byte
+[2026-11-25 00:45:50,231] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0x80 in position 0: invalid start byte
+[2026-11-25 00:45:50,231] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0x80 in position 0: invalid start byte
+[2026-11-25 00:45:50,269] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0x80 in position 0: invalid start byte
+[2026-11-25 00:45:50,270] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0x80 in position 0: invalid start byte
+[2026-11-25 00:45:50,294] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0x80 in position 0: invalid start byte
+[2026-11-25 00:45:50,294] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0x80 in position 0: invalid start byte
+[2026-11-25 00:45:50,317] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0xb1 in position 0: invalid start byte
+[2026-11-25 00:45:50,317] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0xb1 in position 0: invalid start byte
+[2026-11-25 00:45:50,333] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0xb1 in position 0: invalid start byte
+[2026-11-25 00:45:50,333] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0xb1 in position 0: invalid start byte
+[2026-11-25 00:45:50,349] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0xb1 in position 0: invalid start byte
+[2026-11-25 00:45:50,349] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0xb1 in position 0: invalid start byte
+[2026-11-25 00:45:50,365] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0xb1 in position 0: invalid start byte
+[2026-11-25 00:45:50,365] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0xb1 in position 0: invalid start byte
+[2026-11-25 00:45:50,381] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0xb1 in position 0: invalid start byte
+[2026-11-25 00:45:50,382] [WARNING] [paperless.parsing.text] Unicode error during text reading, continuing: 'utf-8' codec can't decode byte 0xb1 in position 0: invalid start byte
+#1141621	DONE   cov: 2 ft: 2 corp: 1/1b lim: 11359 exec/s: 52 rss: 176Mb
+Done 1141621 runs in 21601 second(s)
+stat::number_of_executed_units: 1141621
+stat::average_exec_per_sec:     52
+stat::new_units_added:          0
+stat::slowest_unit_time_sec:    0
+stat::peak_rss_mb:              176
