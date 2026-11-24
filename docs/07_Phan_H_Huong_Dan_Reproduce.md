@@ -101,6 +101,8 @@ docker compose exec webserver python3 /tmp/fuzzing/fuzz_parser.py -max_len=30720
 ```
 
 - **Kết quả cần ghi sau runtime:** lưu raw log, exit code, thời gian chạy và checksum theo `tests/fuzzing/artifacts/s2-2-campaign-metrics-schema.json`. Hiện Docker engine không khả dụng, nên chưa có exec/sec, crash count, coverage hay kết luận zero-crash nào được xác nhận.
+
+- **Determinism/reproducibility khi cần đánh giá 0-crash:** dùng protocol hai lần chạy độc lập của [S2.9 determinism/reproducibility](../tests/fuzzing/artifacts/s2-9-determinism-reproducibility.json). Protocol bắt buộc giữ nguyên commit, image/source mode, corpus, command/config và provenance; kết quả hiện vẫn `PENDING_RUNTIME`/`NOT_OBSERVED` vì chưa có hai campaign runtime.
 - Harness thử import `paperless_text.parsers.TextDocumentParser` trước, rồi fallback sang `paperless.parsers.text.TextDocumentParser`; input được ghi thành file tạm và truyền với MIME `text/plain`.
 
 ---

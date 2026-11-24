@@ -1,0 +1,233 @@
+{
+  "schema_version": "1.0",
+  "task": "S2.9",
+  "days": "20-21",
+  "recorded_at": "2026-11-24T00:00:00+07:00",
+  "artifact_status": "CONFIGURATION_ONLY_NOT_EXECUTED",
+  "runtime_status": "BLOCKED_RUNTIME",
+  "purpose": "Define a two-run determinism and reproducibility protocol for a campaign that may report zero verified crashes. This artifact records the protocol and collection commands only; no campaign has executed and no zero-crash result is claimed.",
+  "references": {
+    "sprint_2_campaign_schema": "tests/fuzzing/artifacts/s2-2-campaign-metrics-schema.json",
+    "sprint_2_part_h": "docs/07_Phan_H_Huong_Dan_Reproduce.md",
+    "sprint_2_part_g": "docs/06_Phan_G_Ket_Qua_Metrics_Crash_RCA.md",
+    "sprint_2_planning": "tests/fuzzing/artifacts/s2-1-sprint-planning-overnight-run-2.json",
+    "harness": "tests/fuzzing/fuzz_parser.py",
+    "corpus_audit": "tests/fuzzing/artifacts/s1-2-corpus-audit.json",
+    "baseline_manifest": "tests/fuzzing/artifacts/baseline-manifest.json"
+  },
+  "protocol_status": {
+    "overall": "PENDING_RUNTIME",
+    "docker_gate": "BLOCKED_RUNTIME",
+    "tester_a_result": "NOT_OBSERVED",
+    "tester_b_result": "NOT_OBSERVED",
+    "zero_crash_result": "NOT_OBSERVED",
+    "interpretation": "PENDING_RUNTIME, BLOCKED_RUNTIME, NOT_OBSERVED, an empty crash directory, or a failed collection command must not be interpreted as zero crashes, deterministic behavior, or a passing campaign."
+  },
+  "pinned_execution_identity": {
+    "repository_commit_sha": {
+      "status": "PENDING_RUNTIME",
+      "value": "NOT_OBSERVED",
+      "collection": "git rev-parse HEAD",
+      "rule": "Tester A and Tester B must record the same exact commit SHA; otherwise the comparison is INVALID_CONFIGURATION."
+    },
+    "compose_image": {
+      "image": "ghcr.io/paperless-ngx/paperless-ngx:2.12.1",
+      "digest": {
+        "status": "PENDING_RUNTIME",
+        "value": "NOT_OBSERVED",
+        "collection": "docker compose images -q webserver; docker image inspect --format '{{json .RepoDigests}}' <image-id>"
+      },
+      "rule": "The Compose run executes the pinned image, not the repository source checkout. Repository source is version 3.2.1 and is not claimed to be exercised unless a separately verified source-aligned image is used."
+    },
+    "source_image_distinction": {
+      "compose_image_mode": "PINNED_IMAGE_2.12.1",
+      "repository_source_mode": "SOURCE_CHECKOUT_3.2.1_NOT_USED_BY_COMPOSE",
+      "comparison_rule": "Both testers must use the same mode, image digest, source/build identity, and container configuration. A comparison across image mode and source mode is not reproducible evidence."
+    },
+    "corpus": {
+      "mode": "merged",
+      "repository_path": "tests/fuzzing/corpus/",
+      "container_path": "/tmp/fuzzing/corpus/",
+      "contents": "8 audited seed files + 47 existing generated inputs = 55 files",
+      "manifest": "Sorted relative path, byte size, lowercase SHA-256, and extension; the full manifest and its SHA-256 must be retained for each run.",
+      "rule": "Tester A and Tester B must use byte-identical corpus manifests. If the merged corpus cannot be verified, both testers must use the same explicit eight-seed fallback and record that mode."
+    },
+    "campaign_config": {
+      "target": "tests/fuzzing/fuzz_parser.py",
+      "container_target": "/tmp/fuzzing/fuzz_parser.py",
+      "duration_seconds": 172800,
+      "max_len_bytes": 30720,
+      "seed": {
+        "requested": 1337,
+        "support_rule": "Use -seed=1337 only if the installed Atheris/libFuzzer accepts and reports it. If unsupported or not observable, record seed_status as UNSUPPORTED_OR_NOT_OBSERVED for both testers and do not claim seeded determinism.",
+        "status": "PENDING_RUNTIME"
+      },
+      "command_identity_rule": "The exact command/config text, flags, environment variables, corpus mode, and output policy must be byte-identical for Tester A and Tester B."
+    }
+  },
+  "tester_protocol": {
+    "participants": {
+      "tester_a": {
+        "role": "Independent first execution",
+        "run_id": "s2-9-run-a",
+        "operator": "A",
+        "status": "NOT_OBSERVED"
+      },
+      "tester_b": {
+        "role": "Independent second execution",
+        "run_id": "s2-9-run-b",
+        "operator": "B",
+        "status": "NOT_OBSERVED"
+      }
+    },
+    "ordered_steps": [
+      "A and B independently verify the Docker gate, Compose health, image digest, repository commit, source/image mode, and corpus manifest before starting.",
+      "A and B use the same campaign configuration text and the same corpus manifest; neither changes flags, environment variables, service image, or staged files between runs.",
+      "Each tester records start/end timestamps, the exact command, seed support result, preserved fuzzer exit code, raw log, crash inventory, and coverage output.",
+      "Each tester copies artifacts out of the container before cleanup and computes checksums for every retained file and manifest.",
+      "D compares raw provenance first, then compares normalized logs and canonicalized coverage. Any identity mismatch invalidates the comparison before interpretation.",
+      "Only after both runs have complete provenance may a reviewer evaluate whether the evidence supports a bounded reproducibility statement; it still cannot prove absence of all crashes."
+    ],
+    "required_run_fields": [
+      "run_id",
+      "tester",
+      "start_time",
+      "end_time",
+      "duration_seconds",
+      "repository_commit_sha",
+      "image_digest",
+      "source_image_mode",
+      "corpus_manifest_sha256",
+      "campaign_config_sha256",
+      "seed_requested",
+      "seed_status",
+      "fuzzer_exit_code",
+      "raw_log_sha256",
+      "crash_inventory_sha256",
+      "coverage_json_sha256",
+      "status"
+    ],
+    "run_records": {
+      "tester_a": {
+        "status": "PENDING_RUNTIME",
+        "value": "NOT_OBSERVED",
+        "required_artifact": "tests/fuzzing/artifacts/raw/determinism/run-a/s2-9-run-a-manifest.json"
+      },
+      "tester_b": {
+        "status": "PENDING_RUNTIME",
+        "value": "NOT_OBSERVED",
+        "required_artifact": "tests/fuzzing/artifacts/raw/determinism/run-b/s2-9-run-b-manifest.json"
+      }
+    }
+  },
+  "normalization_and_comparison": {
+    "raw_log_comparison": {
+      "raw_sha256": {
+        "status": "PENDING_RUNTIME",
+        "value": "NOT_OBSERVED",
+        "rule": "Compare raw SHA-256 values for exact artifact identity, but do not require raw equality because timestamps, process IDs, host paths, and runtime rates can legitimately differ."
+      },
+      "normalized_sha256": {
+        "status": "PENDING_RUNTIME",
+        "value": "NOT_OBSERVED",
+        "normalization_rules": [
+          "Normalize CRLF and CR to LF.",
+          "Replace ISO-8601 timestamps, local timestamps, elapsed durations, PIDs, and memory addresses with stable tokens.",
+          "Replace run-specific absolute artifact roots with <ARTIFACT_ROOT>.",
+          "If worker identifiers are explicitly present, replace worker-N identifiers with <WORKER> and sort only contiguous worker-summary records by their normalized record text; do not reorder the general log.",
+          "Do not remove or rewrite exit codes, crash filenames, exception class names, stack frames, corpus/config hashes, or fuzzer status lines.",
+          "Record the normalization rules and tool version beside the normalized log before hashing."
+        ],
+        "interpretation": "Equal normalized log hashes support similarity of retained observable output under these rules; unequal hashes require review and do not alone prove a nondeterministic defect."
+      }
+    },
+    "coverage_comparison": {
+      "tool": "coverage.py",
+      "status": "PENDING_RUNTIME",
+      "required_command": "python3 -m coverage json --pretty-print -o /tmp/fuzzing/artifacts/coverage/<run-id>/coverage.json",
+      "canonicalization_rules": [
+        "Parse coverage JSON and emit canonical JSON with sorted object keys and stable indentation.",
+        "Compare file names, executed line sets, missing line sets, branch data when present, and summary totals.",
+        "Exclude generated timestamps, absolute artifact roots, and tool metadata fields that are not execution coverage.",
+        "Require the same coverage.py version and configuration for both runs; otherwise mark comparison INVALID_CONFIGURATION."
+      ],
+      "fields": {
+        "raw_coverage_sha256": {"status": "PENDING_RUNTIME", "value": "NOT_OBSERVED"},
+        "canonical_coverage_sha256": {"status": "PENDING_RUNTIME", "value": "NOT_OBSERVED"},
+        "coverage_equal": {"status": "PENDING_RUNTIME", "value": "NOT_OBSERVED"}
+      },
+      "interpretation": "Equal canonical coverage is bounded evidence that the observed execution set matched for that run configuration; it is not proof of complete parser coverage, safety, or zero crashes."
+    },
+    "comparison_result": {
+      "status": "PENDING_RUNTIME",
+      "value": "NOT_OBSERVED",
+      "allowed_values": [
+        "MATCHED_OBSERVATIONS",
+        "DIFFERENT_OBSERVATIONS_REVIEW_REQUIRED",
+        "INVALID_CONFIGURATION",
+        "INCOMPLETE_EVIDENCE",
+        "BLOCKED_RUNTIME"
+      ]
+    }
+  },
+  "commands_after_runtime_remediation": {
+    "host_prepare": [
+      "New-Item -ItemType Directory -Force -Path tests/fuzzing/artifacts/raw/determinism/run-a,tests/fuzzing/artifacts/raw/determinism/run-b,tests/fuzzing/artifacts/coverage/determinism/run-a,tests/fuzzing/artifacts/coverage/determinism/run-b,tests/fuzzing/artifacts/crashes/determinism/run-a,tests/fuzzing/artifacts/crashes/determinism/run-b | Out-Null",
+      "git rev-parse HEAD | Set-Content -Encoding ascii tests/fuzzing/artifacts/raw/determinism/repository-commit.sha",
+      "$rows = Get-ChildItem -File -Recurse tests/fuzzing/corpus | Sort-Object FullName | ForEach-Object { $h = (Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash.ToLowerInvariant(); $relative = [IO.Path]::GetRelativePath((Resolve-Path tests/fuzzing/corpus), $_.FullName); '{0}`t{1}`t{2}`t{3}' -f $relative, $_.Length, $h, $_.Extension.ToLowerInvariant() }; $rows | Set-Content -Encoding utf8 tests/fuzzing/artifacts/raw/determinism/corpus-manifest.tsv; (Get-FileHash -Algorithm SHA256 tests/fuzzing/artifacts/raw/determinism/corpus-manifest.tsv).Hash.ToLowerInvariant() | Set-Content -Encoding ascii tests/fuzzing/artifacts/raw/determinism/corpus-manifest.sha256",
+      "$campaignConfig = @('target=/tmp/fuzzing/fuzz_parser.py','duration_seconds=172800','max_len_bytes=30720','corpus_mode=merged','seed_requested=1337_if_supported','source_image_mode=PINNED_IMAGE_2.12.1','run_protocol=two-run-tester-a-and-b') -join [Environment]::NewLine; $campaignConfig | Set-Content -Encoding utf8 tests/fuzzing/artifacts/raw/determinism/campaign-config.txt; (Get-FileHash -Algorithm SHA256 tests/fuzzing/artifacts/raw/determinism/campaign-config.txt).Hash.ToLowerInvariant() | Set-Content -Encoding ascii tests/fuzzing/artifacts/raw/determinism/campaign-config.sha256"
+    ],
+    "container_prepare": [
+      "docker compose exec webserver mkdir -p /tmp/fuzzing/artifacts/raw/determinism/run-a /tmp/fuzzing/artifacts/raw/determinism/run-b /tmp/fuzzing/artifacts/coverage/determinism/run-a /tmp/fuzzing/artifacts/coverage/determinism/run-b /tmp/fuzzing/artifacts/crashes/determinism/run-a /tmp/fuzzing/artifacts/crashes/determinism/run-b",
+      "docker compose cp tests/fuzzing/. webserver:/tmp/fuzzing/",
+      "docker compose exec webserver sh -lc 'sha256sum /tmp/fuzzing/corpus/* | sort > /tmp/fuzzing/artifacts/raw/determinism/container-corpus-files.sha256; sha256sum /tmp/fuzzing/fuzz_parser.py > /tmp/fuzzing/artifacts/raw/determinism/harness.sha256'"
+    ],
+    "run_a_preserve_exit_code": "docker compose exec webserver bash -lc 'set -o pipefail; command=(python3 /tmp/fuzzing/fuzz_parser.py -max_total_time=172800 -max_len=30720 -seed=1337 -artifact_prefix=/tmp/fuzzing/artifacts/crashes/determinism/run-a/ /tmp/fuzzing/corpus/); printf \"%q \" \"${command[@]}\" > /tmp/fuzzing/artifacts/raw/determinism/run-a/command.txt; \"${command[@]}\" 2>&1 | tee /tmp/fuzzing/artifacts/raw/determinism/run-a/raw.log; status=${PIPESTATUS[0]}; printf %s\\n \"$status\" > /tmp/fuzzing/artifacts/raw/determinism/run-a/fuzzer.exitcode; exit \"$status\"'",
+    "run_b_preserve_exit_code": "docker compose exec webserver bash -lc 'set -o pipefail; command=(python3 /tmp/fuzzing/fuzz_parser.py -max_total_time=172800 -max_len=30720 -seed=1337 -artifact_prefix=/tmp/fuzzing/artifacts/crashes/determinism/run-b/ /tmp/fuzzing/corpus/); printf \"%q \" \"${command[@]}\" > /tmp/fuzzing/artifacts/raw/determinism/run-b/command.txt; \"${command[@]}\" 2>&1 | tee /tmp/fuzzing/artifacts/raw/determinism/run-b/raw.log; status=${PIPESTATUS[0]}; printf %s\\n \"$status\" > /tmp/fuzzing/artifacts/raw/determinism/run-b/fuzzer.exitcode; exit \"$status\"'",
+    "seed_fallback_if_unsupported": "If -seed=1337 is rejected or not reported, stop both seeded commands, record UNSUPPORTED_OR_NOT_OBSERVED, remove the unsupported flag from both commands, and rerun A and B with byte-identical seedless command/config text. Do not compare one seeded run with one seedless run.",
+    "coverage_a": "docker compose exec webserver bash -lc 'set -o pipefail; python3 -m coverage --version; version_status=$?; if [ \"$version_status\" -ne 0 ]; then exit \"$version_status\"; fi; COVERAGE_FILE=/tmp/fuzzing/artifacts/coverage/determinism/run-a/.coverage python3 -m coverage run --branch --parallel-mode /tmp/fuzzing/fuzz_parser.py -runs=1000 -max_len=30720 /tmp/fuzzing/corpus/seed-*; run_status=$?; printf %s\\n \"$run_status\" > /tmp/fuzzing/artifacts/raw/determinism/run-a/coverage-run.exitcode; exit \"$run_status\"'",
+    "coverage_b": "docker compose exec webserver bash -lc 'set -o pipefail; python3 -m coverage --version; version_status=$?; if [ \"$version_status\" -ne 0 ]; then exit \"$version_status\"; fi; COVERAGE_FILE=/tmp/fuzzing/artifacts/coverage/determinism/run-b/.coverage python3 -m coverage run --branch --parallel-mode /tmp/fuzzing/fuzz_parser.py -runs=1000 -max_len=30720 /tmp/fuzzing/corpus/seed-*; run_status=$?; printf %s\\n \"$run_status\" > /tmp/fuzzing/artifacts/raw/determinism/run-b/coverage-run.exitcode; exit \"$run_status\"'",
+    "coverage_report_a": "docker compose exec webserver bash -lc 'set -o pipefail; COVERAGE_FILE=/tmp/fuzzing/artifacts/coverage/determinism/run-a/.coverage python3 -m coverage combine /tmp/fuzzing/artifacts/coverage/determinism/run-a; combine_status=$?; printf %s\\n \"$combine_status\" > /tmp/fuzzing/artifacts/raw/determinism/run-a/coverage-combine.exitcode; if [ \"$combine_status\" -ne 0 ]; then exit \"$combine_status\"; fi; COVERAGE_FILE=/tmp/fuzzing/artifacts/coverage/determinism/run-a/.coverage python3 -m coverage json --pretty-print -o /tmp/fuzzing/artifacts/coverage/determinism/run-a/coverage.json; report_status=$?; printf %s\\n \"$report_status\" > /tmp/fuzzing/artifacts/raw/determinism/run-a/coverage-report.exitcode; exit \"$report_status\"'",
+    "coverage_report_b": "docker compose exec webserver bash -lc 'set -o pipefail; COVERAGE_FILE=/tmp/fuzzing/artifacts/coverage/determinism/run-b/.coverage python3 -m coverage combine /tmp/fuzzing/artifacts/coverage/determinism/run-b; combine_status=$?; printf %s\\n \"$combine_status\" > /tmp/fuzzing/artifacts/raw/determinism/run-b/coverage-combine.exitcode; if [ \"$combine_status\" -ne 0 ]; then exit \"$combine_status\"; fi; COVERAGE_FILE=/tmp/fuzzing/artifacts/coverage/determinism/run-b/.coverage python3 -m coverage json --pretty-print -o /tmp/fuzzing/artifacts/coverage/determinism/run-b/coverage.json; report_status=$?; printf %s\\n \"$report_status\" > /tmp/fuzzing/artifacts/raw/determinism/run-b/coverage-report.exitcode; exit \"$report_status\"'",
+    "coverage_canonical_compare": "python3 -c \"import json; from pathlib import Path; paths=[Path('tests/fuzzing/artifacts/coverage/determinism/run-a/coverage.json'),Path('tests/fuzzing/artifacts/coverage/determinism/run-b/coverage.json')]; data=[]; [data.append(json.loads(p.read_text(encoding='utf-8'))) for p in paths]; [d.pop(k,None) for d in data for k in ('meta',)]; canonical=[json.dumps(d,sort_keys=True,separators=(',',':')) for d in data]; [Path(str(p)+'.canonical.json').write_text(c+'\\n',encoding='utf-8') for p,c in zip(paths,canonical)]; print('coverage_equal='+str(canonical[0]==canonical[1]).lower())\"",
+    "collect_and_checksum": [
+      "New-Item -ItemType Directory -Force -Path tests/fuzzing/artifacts/raw/determinism,tests/fuzzing/artifacts/coverage/determinism,tests/fuzzing/artifacts/crashes/determinism | Out-Null",
+      "docker compose cp webserver:/tmp/fuzzing/artifacts/raw/determinism/. tests/fuzzing/artifacts/raw/determinism/",
+      "docker compose cp webserver:/tmp/fuzzing/artifacts/coverage/determinism/. tests/fuzzing/artifacts/coverage/determinism/",
+      "docker compose cp webserver:/tmp/fuzzing/artifacts/crashes/determinism/. tests/fuzzing/artifacts/crashes/determinism/",
+      "Get-ChildItem -File -Recurse tests/fuzzing/artifacts/raw/determinism,tests/fuzzing/artifacts/coverage/determinism,tests/fuzzing/artifacts/crashes/determinism | Sort-Object FullName | ForEach-Object { Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName } | ConvertTo-Csv -NoTypeInformation | Set-Content -Encoding utf8 tests/fuzzing/artifacts/raw/determinism/all-artifacts-sha256.csv"
+    ],
+    "manifest_collection": "After both runs, write one JSON manifest per run containing the required_run_fields and the checksum paths; write no field as zero or equal unless the collected file explicitly supports that value."
+  },
+  "interpretation_limits": [
+    "Two matching runs are evidence only for the pinned image/source mode, exact corpus, exact configuration, bounded duration, and observed inputs; they do not establish universal determinism.",
+    "Equal normalized logs or coverage hashes do not prove that no crash occurred. A zero-crash statement requires verified campaign completion, preserved exit codes, reviewed crash inventory, and complete checksum provenance for each run.",
+    "Different raw logs can be caused by timestamps, rates, process identifiers, or output ordering; normalization must be reviewed and cannot erase semantic differences.",
+    "If either tester has missing provenance, a different image digest/commit/corpus/config, unsupported seed behavior, failed coverage collection, or a nonzero collection error, the comparison is INCOMPLETE_EVIDENCE or INVALID_CONFIGURATION.",
+    "Coverage.py comparison is limited to the chosen coverage probe and does not measure all possible parser paths, OCR/PDF integration, or production behavior.",
+    "The current repository has no executed two-run result: all run, equality, coverage, log, and zero-crash fields remain PENDING_RUNTIME/NOT_OBSERVED."
+  ],
+  "static_verification_requirements": {
+    "json_validation": "Parse this file and every existing tests/fuzzing/artifacts/*.json independently with a standard UTF-8 JSON parser; the artifact must be UTF-8 without BOM.",
+    "markdown_validation": "Confirm the Part H link to this artifact resolves and no new Markdown link is broken.",
+    "static_assertions": [
+      "Confirm both tester records exist and remain NOT_OBSERVED.",
+      "Confirm image 2.12.1 and repository source 3.2.1 are explicitly distinguished.",
+      "Confirm seed 1337 is conditional on runtime support and is not claimed as observed.",
+      "Confirm both run commands use identical campaign flags except run-specific output paths.",
+      "Confirm PIPESTATUS[0] is used for both fuzzer runs.",
+      "Confirm coverage combine and coverage report have separate exit-code files.",
+      "Confirm host/container directory creation, manifest, and checksum commands are present.",
+      "Confirm normalization rules and interpretation limits prohibit zero-crash inference."
+    ],
+    "not_run_by_policy": [
+      "Docker health and image digest collection",
+      "Tester A campaign",
+      "Tester B campaign",
+      "coverage.py execution and comparison",
+      "crash inventory review",
+      "long fuzzing campaign"
+    ],
+    "current_blocker": "Docker Desktop Linux engine unavailable at npipe:////./pipe/dockerDesktopLinuxEngine"
+  }
+}
