@@ -21,8 +21,7 @@
   `docker compose exec webserver python3 /tmp/fuzzing/fuzz_parser.py -max_len=30720 /tmp/fuzzing/corpus/seed-01-simple.pdf /tmp/fuzzing/corpus/seed-02-even-page.pdf /tmp/fuzzing/corpus/seed-03-rtl.pdf /tmp/fuzzing/corpus/seed-04-simple.png /tmp/fuzzing/corpus/seed-05-noalpha.png /tmp/fuzzing/corpus/seed-06-mail-first.pdf /tmp/fuzzing/corpus/seed-07-mail-sample.png /tmp/fuzzing/corpus/seed-08-no-dpi.png`
 - **Chạy merged corpus (seed + generated):** dùng thư mục `/tmp/fuzzing/corpus/`; lệnh này cố ý bao gồm cả 55 file hiện có.
   `docker compose exec webserver python3 /tmp/fuzzing/fuzz_parser.py -max_len=30720 /tmp/fuzzing/corpus/`
-- **Chạy kiểm tra candidate/minimized input:** file dưới đây chỉ là artifact có sẵn; chưa được xác nhận là crash do S1.3 và không được dùng để tuyên bố đã phát hiện lỗi:
-  `docker compose exec webserver python3 /tmp/fuzzing/fuzz_parser.py -max_len=30720 /tmp/fuzzing/minimized_inputs/crash_sample_01.bin`
+- **Candidate/minimized input (inventory only):** `crash_sample_01.bin` chỉ là artifact có sẵn; chưa được xác nhận là crash do S1.3 và không được dùng để tuyên bố đã phát hiện lỗi. `fuzz_parser.py` là Atheris fuzz entrypoint, không có chế độ replay một file; chạy nó với candidate như corpus argument không chứng minh candidate đã gây crash. Quy trình replay candidate-specific có timeout, wrapper contract và bằng chứng yêu cầu được ghi trong `tests/fuzzing/artifacts/s2-3-crash-triage.json`.
 
 ## 4. Bảng Tham Số Cấu Hình libFuzzer
 - `-runs=<N>`: Giới hạn tổng số lượt thử (ví dụ: `-runs=100000`).
