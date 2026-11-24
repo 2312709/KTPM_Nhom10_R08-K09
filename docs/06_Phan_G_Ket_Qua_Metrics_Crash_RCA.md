@@ -80,7 +80,7 @@ def read_file_handle_unicode_errors(filepath: Path, log=None) -> str:
         text = raw.decode(encoding)
     except UnicodeDecodeError:
         text = raw.decode("utf-8", errors="replace")
-    return text.replace("\\x00", "")
+    return text.replace("\x00", "")
 ```
 
 - **Phân tích kỹ thuật:**

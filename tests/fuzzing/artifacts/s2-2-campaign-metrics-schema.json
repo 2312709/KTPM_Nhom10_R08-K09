@@ -37,6 +37,7 @@
     "status": "PENDING_RUNTIME",
     "static_configuration": "The commands below are configured and statically reviewed; none has been executed while Docker is blocked.",
     "commands": [
+      "New-Item -ItemType Directory -Force -Path tests/fuzzing/artifacts/raw,tests/fuzzing/artifacts/coverage,tests/fuzzing/artifacts/crashes,tests/fuzzing/artifacts/minimized_inputs | Out-Null",
       "git rev-parse HEAD | Tee-Object tests/fuzzing/artifacts/raw/s2-2-repository-commit.txt",
       "$imageId = docker compose images -q webserver; docker image inspect --format '{{json .RepoDigests}}' $imageId | Set-Content -Encoding utf8 tests/fuzzing/artifacts/raw/s2-2-docker-image-digests.json",
       "$rows = Get-ChildItem -File -Recurse tests/fuzzing/corpus | Sort-Object FullName | ForEach-Object { $h = (Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash.ToLowerInvariant(); $relative = [IO.Path]::GetRelativePath((Resolve-Path tests/fuzzing/corpus), $_.FullName); '{0}`t{1}`t{2}`t{3}' -f $relative, $_.Length, $h, $_.Extension.ToLowerInvariant() }; $rows | Set-Content -Encoding utf8 tests/fuzzing/artifacts/raw/s2-2-corpus-manifest.tsv; (Get-FileHash -Algorithm SHA256 tests/fuzzing/artifacts/raw/s2-2-corpus-manifest.tsv).Hash.ToLowerInvariant() | Set-Content -Encoding ascii tests/fuzzing/artifacts/raw/s2-2-corpus-manifest.sha256",
@@ -102,6 +103,7 @@
     "seed_only_campaign": "docker compose exec webserver bash -lc 'set -o pipefail; python3 /tmp/fuzzing/fuzz_parser.py -max_total_time=172800 -max_len=30720 -artifact_prefix=/tmp/fuzzing/artifacts/crashes/ /tmp/fuzzing/corpus/seed-* 2>&1 | tee /tmp/fuzzing/artifacts/raw/s2-2-48h-seed-only.log; status=${PIPESTATUS[0]}; printf %s\\n \"$status\" > /tmp/fuzzing/artifacts/raw/s2-2-48h-seed-only.exitcode; exit \"$status\"'",
     "coverage_probe_pending": "docker compose exec webserver bash -lc 'python3 -m coverage run --branch --parallel-mode /tmp/fuzzing/fuzz_parser.py -runs=1000 -max_len=30720 /tmp/fuzzing/corpus/seed-*; python3 -m coverage combine; python3 -m coverage json -o /tmp/fuzzing/artifacts/coverage/s2-2-coverage.json'",
     "collect": [
+      "New-Item -ItemType Directory -Force -Path tests/fuzzing/artifacts/raw,tests/fuzzing/artifacts/coverage,tests/fuzzing/artifacts/crashes,tests/fuzzing/artifacts/minimized_inputs | Out-Null",
       "docker compose cp webserver:/tmp/fuzzing/artifacts/. tests/fuzzing/artifacts/",
       "Get-ChildItem -Recurse tests/fuzzing/artifacts/raw,tests/fuzzing/artifacts/crashes,tests/fuzzing/artifacts/minimized_inputs,tests/fuzzing/artifacts/coverage | Get-FileHash -Algorithm SHA256"
     ]
