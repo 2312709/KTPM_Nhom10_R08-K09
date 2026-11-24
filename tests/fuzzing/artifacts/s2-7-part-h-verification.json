@@ -12,7 +12,22 @@
     "compose_services": ["broker", "db", "webserver", "seed-samples"],
     "runtime_image": "ghcr.io/paperless-ngx/paperless-ngx:2.12.1",
     "source_version": "3.2.1",
-    "runtime_blocker": "Docker Desktop Linux engine unavailable at npipe:////./pipe/dockerDesktopLinuxEngine"
+    "runtime_blocker": "Docker Desktop Linux engine unavailable at npipe:////./pipe/dockerDesktopLinuxEngine",
+    "source_image_alignment": {
+      "repository_source_version": "3.2.1",
+      "compose_runtime_image": "ghcr.io/paperless-ngx/paperless-ngx:2.12.1",
+      "compose_mounts_repository_src": false,
+      "dockerfile_fuzz_builds_repository_source": false,
+      "ruling": "Current Docker procedure is pinned-image validation only; repository-source verification is PENDING_RUNTIME. No 100% cross-version reproducibility claim is permitted."
+    }
+  },
+  "s2_artifact_sha256": {
+    "tests/fuzzing/artifacts/s2-1-sprint-planning-overnight-run-2.json": "729997AF69D7FAB1A70B6FDB9F4418E9C58E24A141324B5F108D288AD3A9E0AD",
+    "tests/fuzzing/artifacts/s2-2-campaign-metrics-schema.json": "617BC50F90D95CD4F27956429582428D0AE4A28AE1C820698BEB983DDD532BD0",
+    "tests/fuzzing/artifacts/s2-3-crash-triage.json": "22A0CAB6C657ECC0AA6C7AC915D3A8C0E886C84096EBAC4D2FADE201C0E8FE5E",
+    "tests/fuzzing/artifacts/s2-4-minimize-or-coverage.json": "6454B4007B9F8C1E8D9B987704AFD100A545762FAA27D099F828E002B08CD058",
+    "tests/fuzzing/artifacts/s2-5-root-cause-analysis.json": "5C2E634509A636889511F3946A0E55983492ED93BD02DA5BAE2947411F31F43C",
+    "tests/fuzzing/artifacts/s2-6-part-g-lock.json": "B4355883E95A2DA2E50912ABA71C9F471EC7D85CE41B923B8DEAA125C6202793"
   },
   "reviewed_files": [
     "docs/07_Phan_H_Huong_Dan_Reproduce.md",
@@ -45,7 +60,7 @@
       "id": "H-STATIC-02",
       "check": "Compose service names and image pin match docker-compose.yml",
       "result": "PASS",
-      "evidence": "broker, db, webserver, seed-samples; webserver image 2.12.1; no repository mount is declared."
+      "evidence": "broker, db, webserver, seed-samples; webserver image 2.12.1; no repository mount is declared. This supports pinned-image validation only."
     },
     {
       "id": "H-STATIC-03",
@@ -76,6 +91,18 @@
       "check": "JSON artifacts parse independently and Markdown links resolve",
       "result": "PASS",
       "evidence": "Bounded validation command recorded at verification time; no runtime command executed."
+    },
+    {
+      "id": "H-STATIC-08",
+      "check": "Repository-source regression command matches the current pytest layout",
+      "result": "PASS_STATIC_PENDING_RUNTIME",
+      "evidence": "Command targets src/documents/tests/test_parsers.py and src/paperless/tests/parsers from pyproject.toml; pytest runtime was not executed."
+    },
+    {
+      "id": "H-STATIC-09",
+      "check": "Dockerfile.fuzz and Compose build distinction is documented",
+      "result": "PASS",
+      "evidence": "Dockerfile.fuzz extends image 2.12.1 and installs Atheris; Compose uses the image directly and does not build or mount repository source."
     }
   ],
   "runtime_not_run": [
@@ -85,7 +112,7 @@
     "container staging",
     "fuzz campaign",
     "candidate-specific replay",
-    "regression suite",
+    "repository-source pytest regression suite",
     "coverage collection"
   ],
   "verification_commands": [

@@ -17,14 +17,19 @@ Nhằm đảm bảo tính xác định (Determinism), tránh hiện tượng tr�
 | **Kho mã nguồn kiểm thử của Nhóm 10** | `https://github.com/2312709/KTPM_Nhom10_R08-K09.git` | Branch hiện tại: `2312688_DuongVanMinh` (chứa mã nguồn, Docker, docs A-H và `tests/fuzzing`). Tên `nhom10-qa-fuzzing` chỉ là alias lịch sử. |
 | **Thẻ phát hành cố định (Release Tag)** | `v2.12.1` | Phiên bản phát hành ổn định (Production Stable). |
 | **Mã băm Commit cố định (Commit SHA)** | `5f416a2b3478bd06569b0fa0d27cb0bb03ef0ecb` | SHA upstream được khai báo cho tag `v2.12.1`; chưa xác minh cục bộ. Commit baseline của repository nhóm nằm trong `tests/fuzzing/artifacts/baseline-manifest.json`. |
-| **Hình ảnh Docker Base** | `ghcr.io/paperless-ngx/paperless-ngx:2.12.1` | Image runtime của Compose; Compose không mount trực tiếp `./src` hoặc `tests/fuzzing`, nên phải staging bằng `docker compose cp`. |
+| **Hình ảnh Docker Base** | `ghcr.io/paperless-ngx/paperless-ngx:2.12.1` | Image runtime của Compose; Compose không mount trực tiếp `./src` hoặc `tests/fuzzing`, nên phải staging bằng `docker compose cp`. Đây là pinned-image validation; nó không chạy source repo `3.2.1`. |
 | **Môi trường Python & Thư viện Fuzzing** | `Python >=3.11`, `atheris==2.3.0` | `atheris` được cài trong `Dockerfile.fuzz`; không khẳng định các pin `pikepdf`/`pillow` cũ khi image runtime chưa được kiểm tra. |
 
 ---
 
 ## 2. Quy trình Dành cho Giảng viên / Đánh giá viên Tái Lập (Reproduce) trên Máy Mới
 
-Tài liệu này được thiết kế để bất kỳ ai (Giảng viên, Đánh giá viên hoặc thành viên nhóm khác) có thể tái lập lại 100% môi trường và kiểm chứng kết quả từ một máy tính hoàn toàn mới (Clean Machine) chỉ trong các bước tiêu chuẩn:
+Tài liệu này cung cấp quy trình có thể tái lập trên máy sạch với các phiên bản và giới hạn đã khóa. Do Compose hiện chạy image `2.12.1` nhưng source repo là `3.2.1`, tài liệu tách riêng pinned-image validation khỏi repository-source verification; chưa có cơ sở để tuyên bố tái lập 100% giữa hai mã nguồn này.
+
+**Phạm vi phiên bản cần ghi nhận:**
+
+- **Pinned-image validation:** `docker-compose.yml` dùng `ghcr.io/paperless-ngx/paperless-ngx:2.12.1`; lệnh staging chỉ đưa harness/corpus vào container, không mount `./src`.
+- **Repository-source verification:** source checkout `3.2.1` tại `src/`; trạng thái `PENDING_RUNTIME` vì Compose hiện không build/use `Dockerfile.fuzz` với source checkout. `Dockerfile.fuzz` chỉ mở rộng image `2.12.1` bằng Atheris, không phải image source-aligned `3.2.1`.
 
 ```mermaid
 graph TD
@@ -100,7 +105,7 @@ docker compose exec webserver python3 /tmp/fuzzing/fuzz_parser.py -max_len=30720
 
 ---
 
-### 3.2. Tái hiện Lỗi Crash Độc lập (100% Deterministic Crash Reproduction)
+### 3.2. Tái hiện Lỗi Crash Độc lập (Bounded Crash Reproduction Contract)
 Để kiểm chứng một ca lỗi (Crash / Defect) cụ thể đã được ghi nhận trong Báo cáo Phần G mà không cần phải chờ Fuzzer chạy hàng triệu lượt:
 
 1. **Candidate hiện có (chưa xác minh):**
@@ -145,12 +150,14 @@ Dựa trên nguyên tắc xây dựng bộ kiểm thử hồi quy trong **Bài t
 | **TC_REG_04** | `src/documents/tests/samples/password-is-test.pdf` | Kiểm tra sample PDF có mật khẩu bảo vệ. | Runtime evidence pending; không phải test tự động của `fuzz_parser.py`. |
 | **TC_REG_05** | `src/documents/tests/samples/double-sided-odd.pdf` | Kiểm tra sample PDF hai mặt có số trang lẻ. | Runtime evidence pending; không phải test tự động của `fuzz_parser.py`. |
 
-*Lệnh thực thi Bộ kiểm thử hồi quy:*
+*Lệnh kiểm tra hồi quy trên source checkout:*
 ```bash
-docker compose exec webserver python3 -m unittest discover -s /usr/src/paperless/tests -p "test_parsers*.py"
+python -m pytest src/documents/tests/test_parsers.py src/paperless/tests/parsers -q
 ```
 
-Lệnh trên là quy trình regression của ứng dụng và không thay thế fuzz harness. Chỉ chạy sau khi xác nhận image có test tree tương ứng; kết quả chưa được ghi nhận trong workspace này.
+Lệnh này bám theo test layout hiện tại trong repository (`src/documents/tests/test_parsers.py` và `src/paperless/tests/parsers`). Đây là repository-source verification cho source `3.2.1`, trạng thái `PENDING_RUNTIME`; chưa có kết quả pass được ghi nhận. Nó không thay thế fuzz harness.
+
+Compose hiện không dùng `Dockerfile.fuzz` để build `webserver`, và `Dockerfile.fuzz` cũng không copy/mount source checkout. Vì vậy không được chạy lệnh pytest trên như thể nó kiểm tra image `2.12.1`; nếu cần image/source-aligned runtime, phải tạo và kiểm chứng một build riêng trước khi nâng trạng thái khỏi `PENDING_RUNTIME`.
 
 ## 6. Trạng thái kiểm chứng, Dọn dẹp và Xử lý sự cố
 
