@@ -1,0 +1,129 @@
+{
+  "schema_version": "1.0",
+  "task": "S2.10",
+  "title": "Conditional Testing Scope Pivot",
+  "recorded_at": "2026-11-25T00:00:00+07:00",
+  "artifact_status": "DECISION_RECORDED_NO_GO",
+  "runtime_status": "BLOCKED_RUNTIME",
+  "decision": {
+    "status": "MAIN_SCOPE_LOCKED",
+    "pivot_decision": "PENDING_GATE",
+    "decision_owner": "B/C",
+    "review_owner": "D",
+    "recorded_by": "D",
+    "reason": "Pivot requires a verified 24-48 hour main-target run, no new verified bugs, and the approved coverage threshold. Docker Desktop Linux engine is unavailable, so none of these gates is observed.",
+    "current_action": "Do not activate pivot targets. Keep the main TextDocumentParser scope and its campaign evidence contract locked.",
+    "runtime_evidence": {
+      "status": "NOT_OBSERVED",
+      "required_before_activation": [
+        "tests/fuzzing/artifacts/raw/s2-2-48h.log",
+        "tests/fuzzing/artifacts/raw/s2-2-48h.exitcode",
+        "tests/fuzzing/artifacts/coverage/s2-2-coverage.json",
+        "tests/fuzzing/artifacts/s2-9-determinism-reproducibility.json",
+        "reviewed crash inventory and triage disposition"
+      ],
+      "missing_reason": "Docker runtime is blocked by failed connection to npipe:////./pipe/dockerDesktopLinuxEngine; no campaign or coverage result was collected."
+    }
+  },
+  "pivot_gate": {
+    "all_conditions_required": true,
+    "conditions": [
+      {
+        "id": "GATE-24-48H",
+        "owner": "B",
+        "requirement": "Verified main target run duration is between 24 and 48 hours inclusive.",
+        "status": "BLOCKED_RUNTIME",
+        "evidence": "s2-2 campaign log, start/end timestamps, exit code, and provenance manifest",
+        "observed_value": "NOT_OBSERVED"
+      },
+      {
+        "id": "GATE-NO-NEW-BUGS",
+        "owner": "C",
+        "requirement": "Reviewed crash inventory contains no new verified bug after replay, deduplication, and triage.",
+        "status": "PENDING_RUNTIME",
+        "evidence": "s2-3 crash triage, candidate replay output, input hashes, exit codes, and reviewed disposition",
+        "observed_value": "NOT_OBSERVED"
+      },
+      {
+        "id": "GATE-COVERAGE-THRESHOLD",
+        "owner": "D",
+        "requirement": "The main run meets the coverage threshold configured and approved in the D/E evidence record.",
+        "threshold_source": "D/E approved runtime evidence; no numeric threshold is invented by this artifact.",
+        "status": "PENDING_RUNTIME",
+        "evidence": "canonical coverage report, tool/config version, comparison to the approved threshold, and checksum",
+        "observed_value": "NOT_OBSERVED"
+      }
+    ],
+    "activation_rule": "B/C may record ACTIVATED only when every condition has status VERIFIED and the evidence paths are retained. Otherwise record NO_GO or PENDING_GATE and leave main scope unchanged."
+  },
+  "main_scope": {
+    "status": "LOCKED",
+    "target": "TextDocumentParser via tests/fuzzing/fuzz_parser.py",
+    "campaign_contract": "tests/fuzzing/artifacts/s2-2-campaign-metrics-schema.json",
+    "determinism_contract": "tests/fuzzing/artifacts/s2-9-determinism-reproducibility.json",
+    "rule": "Pivot observations must never be merged into, substituted for, or reported as results for the main target."
+  },
+  "conditional_pivot_targets": [
+    {
+      "id": "PIVOT-1",
+      "owner": "C",
+      "target": "documents/serialisers.py and documents/views.py",
+      "surface": "JSON/FormData REST API",
+      "status": "LOCKED_PENDING_GATE",
+      "evidence_required": "source commit, exact endpoint/input model, bounded command, raw log, exit code, crash inventory, coverage, and checksum"
+    },
+    {
+      "id": "PIVOT-2",
+      "owner": "C",
+      "target": "documents/matching.py",
+      "surface": "matching and classification logic",
+      "status": "LOCKED_PENDING_GATE",
+      "evidence_required": "source commit, oracle definition, exact command, raw log, exit code, triage, coverage, and checksum"
+    },
+    {
+      "id": "PIVOT-3",
+      "owner": "B",
+      "target": "Tesseract OCR and Exif integration",
+      "surface": "OCR and metadata communication paths",
+      "status": "LOCKED_PENDING_GATE",
+      "evidence_required": "tool versions, source/image identity, input corpus, raw output, timeout/exit status, crash triage, coverage where supported, and checksum"
+    },
+    {
+      "id": "PIVOT-4",
+      "owner": "C",
+      "target": "PDF/PNG header dictionary fuzzing",
+      "surface": "optional format-header mutations",
+      "status": "OPTIONAL_LOCKED_PENDING_GATE",
+      "activation_rule": "Only add this dictionary after the gate passes and the dictionary/config is reviewed; results remain a separate campaign.",
+      "evidence_required": "dictionary file/hash, exact command, corpus manifest, raw log, exit code, crash inventory, coverage, and checksum"
+    },
+    {
+      "id": "PIVOT-5",
+      "owner": "C",
+      "target": "structure-aware or grammar-based fuzzing",
+      "surface": "schema-driven structured inputs",
+      "status": "CONDITIONAL_ONLY",
+      "activation_rule": "Do not activate without a suitable parser schema, grammar validation/oracle, and separate target/config/evidence. Byte-level main results cannot be relabeled as structure-aware results.",
+      "evidence_required": "parser schema/version, grammar validity oracle, generated-input manifest, exact command, raw log, crash triage, coverage, and checksum"
+    }
+  ],
+  "traceability": {
+    "plan": "docs/superpowers/plans/2026-11-24-paperless-fuzzing-artifacts.md#task-s2-10-conditional-testing-scope-pivot",
+    "part_g": "docs/06_Phan_G_Ket_Qua_Metrics_Crash_RCA.md",
+    "part_h": "docs/07_Phan_H_Huong_Dan_Reproduce.md",
+    "readme": "tests/fuzzing/README.md",
+    "related_artifacts": [
+      "tests/fuzzing/artifacts/s2-1-sprint-planning-overnight-run-2.json",
+      "tests/fuzzing/artifacts/s2-2-campaign-metrics-schema.json",
+      "tests/fuzzing/artifacts/s2-3-crash-triage.json",
+      "tests/fuzzing/artifacts/s2-4-minimize-or-coverage.json",
+      "tests/fuzzing/artifacts/s2-9-determinism-reproducibility.json"
+    ]
+  },
+  "non_claims": [
+    "No 24-48 hour campaign was run by this task.",
+    "No new-bug or zero-bug conclusion is made.",
+    "No coverage percentage or threshold pass is claimed.",
+    "No pivot target was executed, and no pivot result is represented as main-scope evidence."
+  ]
+}

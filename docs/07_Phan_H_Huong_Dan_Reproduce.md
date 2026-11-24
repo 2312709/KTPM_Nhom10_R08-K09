@@ -216,3 +216,7 @@ paperless-ngx-fuzzing/
 
 ---
 *Tài liệu do Thành viên A (System Architect & Packager) biên soạn – Nhóm 10 KTPM (R08-K09).*
+
+### S2.10 — Pivot gate và phạm vi tái lập
+
+Trước khi mở rộng target, B/C phải đối chiếu [`s2-10-conditional-scope-pivot.json`](../tests/fuzzing/artifacts/s2-10-conditional-scope-pivot.json): target chính phải có run đã xác minh 24–48 giờ, không có bug mới đã xác minh, và coverage đạt threshold được D/E phê duyệt. Nếu thiếu bất kỳ điều kiện nào, giữ `MAIN_SCOPE_LOCKED`; không chạy hoặc diễn giải pivot như kết quả của `TextDocumentParser`. Docker hiện không khả dụng nên quyết định là `PENDING_GATE`/`BLOCKED_RUNTIME`.

@@ -33,3 +33,7 @@
 - Khi phát hiện crash, Atheris sẽ tự động ghi file artifact `crash-<hash>` hoặc `leak-<hash>`.
 - Hướng dẫn đưa file crash vào thư mục `tests/fuzzing/crashes/` và chạy tính năng minimize để chuyển giao cho phân tích Root Cause (Phần G).
 
+## 6. Conditional scope pivot (S2.10)
+
+Main scope `TextDocumentParser` remains locked. The pivot requires all three verified conditions: a 24–48 hour main-target run, no new verified bugs after triage, and the coverage threshold approved/configured in D/E. The machine-readable decision and owner/evidence contract is [`s2-10-conditional-scope-pivot.json`](artifacts/s2-10-conditional-scope-pivot.json). Current Docker runtime is unavailable, so the artifact records `PENDING_GATE`/`BLOCKED_RUNTIME`; no pivot campaign was executed. Pivot targets are separately scoped to JSON/FormData REST API (`documents/serialisers.py`, `documents/views.py`), `documents/matching.py`, Tesseract OCR/Exif, optional PDF/PNG header dictionaries, and structure-aware fuzzing only when a parser schema exists.
+

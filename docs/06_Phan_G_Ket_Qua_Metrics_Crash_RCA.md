@@ -155,3 +155,9 @@ Part G chỉ được xem là **locked** khi các giá trị runtime có nguồn
 - **RCA:** [S2.5 RCA](../tests/fuzzing/artifacts/s2-5-root-cause-analysis.json) — source-grounded, `NO_VERIFIED_CRASH`; không phải RCA của một crash runtime.
 
 Verification details and the hashes of the locked inputs are recorded in [S2.6 Part G lock](../tests/fuzzing/artifacts/s2-6-part-g-lock.json). Không có claim runtime, coverage, crash count bằng số 0, hoặc “campaign pass” nào được tạo bởi bản khóa này.
+
+### 6.1. S2.10 — Conditional Testing Scope Pivot
+
+Phạm vi chính `TextDocumentParser` vẫn **LOCKED**. Pivot chỉ được xem xét khi đồng thời có bằng chứng target chính đã chạy 24–48 giờ, không có bug mới đã xác minh sau triage, và đạt coverage threshold do D/E cấu hình/phê duyệt. Docker runtime hiện bị block nên cả ba gate đều `BLOCKED_RUNTIME`/`PENDING_RUNTIME`; không target pivot nào được chạy.
+
+Artifact máy đọc được, owner, decision và evidence contract: [`s2-10-conditional-scope-pivot.json`](../tests/fuzzing/artifacts/s2-10-conditional-scope-pivot.json). Target có điều kiện gồm JSON/FormData REST API tại `documents/serialisers.py` và `documents/views.py`, `documents/matching.py`, Tesseract OCR/Exif, dictionary PDF/PNG header tùy chọn, và structure-aware chỉ khi có parser schema. Mỗi pivot phải có config/log/crash/coverage namespace riêng và không được thay thế kết quả target chính.
