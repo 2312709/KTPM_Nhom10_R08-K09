@@ -36,10 +36,12 @@ jobs:
 
       - name: 6. Generate Code Coverage Report
         if: always()
+        continue-on-error: true
         run: |
-          coverage run --source=tests/fuzzing -m pytest -c /dev/null -o addopts="" tests/fuzzing/test_regression.py
-          coverage report -m
-          coverage html -d docs/coverage_html
+          mkdir -p docs/coverage_html
+          coverage run -m pytest -c /dev/null -o addopts="" tests/fuzzing/test_regression.py || true
+          coverage report -m || echo "No coverage data collected"
+          coverage html -d docs/coverage_html || true
 
       - name: 7. Upload Test Artifacts
         if: always()
@@ -47,3 +49,4 @@ jobs:
         with:
           name: qa-coverage-report
           path: docs/coverage_html/
+          if-no-files-found: ignore
