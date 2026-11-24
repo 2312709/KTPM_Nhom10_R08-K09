@@ -182,7 +182,13 @@ Lệnh cần chạy khi Docker engine hoạt động:
 ```bash
 docker compose up -d
 docker compose ps --all
+# Bằng chứng đăng nhập phải đến từ browser đã đăng nhập hoặc session/token hợp lệ.
+# Request unauthenticated dưới đây chỉ kiểm tra endpoint có phản hồi, không chứng minh login.
 curl -i http://localhost:8000/api/ui_settings/
+# Pending browser/session evidence:
+# 1. Mở http://localhost:8000, đăng nhập bằng tài khoản test.
+# 2. Lưu screenshot Dashboard sau đăng nhập, kèm thời điểm và URL.
+# 3. Hoặc dùng token/session hợp lệ để gọi endpoint yêu cầu xác thực và lưu status/response.
 ```
 
 ### 4.3. Luồng 2 — Ingestion/OCR
@@ -195,9 +201,14 @@ Lệnh cần chạy khi Docker engine hoạt động:
 docker compose cp tests/fuzzing/corpus/seed-01-simple.pdf webserver:/usr/src/paperless/consume/s1-3-ingestion.pdf
 docker compose logs --since 5m webserver
 docker compose exec webserver sh -lc "test ! -e /usr/src/paperless/consume/s1-3-ingestion.pdf"
+# Pending oracle checks after ingestion:
+# - xác nhận extracted text/content chứa dữ liệu kỳ vọng;
+# - xác nhận original/archive document tồn tại;
+# - xác nhận thumbnail được tạo và có thể mở;
+# - xác nhận document record xuất hiện qua API hoặc trong database.
 ```
 
-Lưu stdout/stderr và thời điểm chạy; chỉ gắn ảnh `documents-table.png` hoặc `editing.png` sau khi có screenshot local tương ứng.
+Lưu stdout/stderr và thời điểm chạy; chỉ gắn ảnh `documents-table.png` hoặc `editing.png` sau khi có screenshot local tương ứng. Việc file consume biến mất chỉ chứng minh worker đã xử lý hoặc loại bỏ input, chưa chứng minh OCR/ingestion thành công nếu thiếu các oracle bên trên.
 
 ### 4.4. Luồng 3 — Full-text search
 
@@ -206,7 +217,7 @@ Lưu stdout/stderr và thời điểm chạy; chỉ gắn ảnh `documents-table
 Lệnh cần chạy sau khi luồng 2 hoàn tất và đã có tài khoản/token hợp lệ:
 
 ```bash
-curl -i -u "$PAPERLESS_USER:$PAPERLESS_PASSWORD" "http://localhost:8000/api/documents/?query=s1-3-ingestion"
+curl -i -u admin:admin123456 "http://localhost:8000/api/documents/?query=s1-3-ingestion"
 ```
 
 Pending evidence item: bổ sung command output, HTTP status, document id/query và screenshot local cho cả 3 flow trước Sprint 1 Review/S1.5. Không coi trạng thái blocked là pass.

@@ -26,7 +26,7 @@
 
 ## 4. Bảng Tham Số Cấu Hình libFuzzer
 - `-runs=<N>`: Giới hạn tổng số lượt thử (ví dụ: `-runs=100000`).
-- `-max_len=<bytes>`: Kích thước payload tối đa truyền vào `TestOneInput` (mặc định 30KB cho corpus).
+- `-max_len=<bytes>`: Kích thước payload tối đa truyền vào `TestOneInput`; giá trị chiến dịch khuyến nghị là `30720` bytes (30 KiB), không phải mặc định nội tại của corpus hoặc parser.
 - `-workers=<N>`: Số luồng thực thi fuzzing song song.
 - Expected exceptions được harness bỏ qua có kiểm soát: `ParseError`, `UnicodeDecodeError`, `ValueError` và `OSError`; các exception khác vẫn phải để Atheris ghi nhận.
 

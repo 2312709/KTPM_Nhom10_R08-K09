@@ -236,7 +236,7 @@ paperless-ngx/                 # THƯ MỤC MÃ NGUỒN GỐC CỦA HỆ THỐNG
 │   │   ├── auth.py            # Cơ chế xác thực, token, multi-factor auth
 │   │   ├── parsers/           # Sub-package chứa các bộ Parser độc lập
 │   │   │   ├── registry.py    # Quản lý đăng ký các lớp Parser được hỗ trợ
-│   │   │   ├── tesseract.py   # Lớp RasterAndPdfParser (trọng tâm Fuzzing)
+│   │   │   ├── tesseract.py   # Lớp RasterAndPdfParser (parser tích hợp/OCR; có thể là target pivot trong tương lai)
 │   │   │   ├── text.py        # Phân tích tệp văn bản thuần (Plain text)
 │   │   │   └── mail.py        # Phân tích tệp thư điện tử EML/MSG
 │   │   └── urls.py            # Định tuyến URL tổng thể

@@ -27,7 +27,7 @@ Harness `tests/fuzzing/fuzz_parser.py` ghi từng đầu vào bytes vào một t
 
 | Thao tác | Nội dung được kiểm tra | Rủi ro fuzzing hướng tới |
 | --- | --- | --- |
-| `parse(document_path, mime_type="text/plain", produce_archive=False)` | Đọc và giải mã nội dung tệp văn bản theo đường xử lý của parser. | Byte không hợp lệ, nội dung biên hoặc bất thường làm phát sinh lỗi ngoài dự kiến khi đọc/giải mã. |
+| `parse(document_path, mime_type="text/plain", ...)` | Đọc và giải mã nội dung tệp văn bản theo đường xử lý của parser. Ở nhánh context manager, harness truyền `produce_archive=False`; ở nhánh fallback dùng `cleanup()`, harness gọi `parse()` không có tham số này vì triển khai cũ không hỗ trợ nó. | Byte không hợp lệ, nội dung biên hoặc bất thường làm phát sinh lỗi ngoài dự kiến khi đọc/giải mã. |
 | `get_text()` | Lấy nội dung văn bản parser đã xử lý. | Lỗi khi truy cập kết quả sau parse hoặc kết quả không đúng kiểu mong đợi. |
 | `get_thumbnail(document_path, mime_type="text/plain")` | Đọc nội dung để dựng ảnh xem trước bằng Pillow và ghi thumbnail WebP. | Lỗi khi đọc nội dung cho thumbnail, dựng ảnh, ghi ảnh hoặc xử lý trường hợp tệp lớn. |
 
@@ -60,8 +60,8 @@ Target hiện tại không duyệt trang PDF và không gọi OCR; vì vậy cá
 - **0 byte:** `TestOneInput` bỏ qua input rỗng trước khi khởi tạo parser.
 - **1 byte và UTF-8 hợp lệ:** `parse()` hoàn tất, `get_text()` trả về chuỗi và `get_thumbnail()` có thể tạo WebP.
 - **UTF-8 không hợp lệ:** lỗi giải mã dự kiến được harness bắt dưới dạng `UnicodeDecodeError`.
-- **Trên 100.000 ký tự:** `get_thumbnail()` chỉ đọc phần đầu theo giới hạn `max_chars` của parser.
-- **Trên 50 MiB:** parser chuyển sang thông báo preview tệp quá lớn; đây là nhánh mã của `TextDocumentParser`, không phải giới hạn `-max_len` của fuzzer.
+- **Trên 100.000 ký tự:** `get_thumbnail()` chỉ đọc phần đầu theo giới hạn `max_chars` của parser. Đây là kiểm tra parser-level ngoài chiến dịch fuzz chuẩn 30 KiB; không thể chạy bằng cấu hình `-max_len=30720`.
+- **Trên 50 MiB:** parser chuyển sang thông báo preview tệp quá lớn; đây là kiểm tra parser-level ngoài chiến dịch fuzz chuẩn 30 KiB, không phải giới hạn `-max_len` của fuzzer.
 
 ### 3.5. Ưu điểm và nhược điểm
 
@@ -94,14 +94,19 @@ Tham số chiến dịch như số lượt chạy, độ dài đầu vào tối 
 
 ## 6. Tiêu chí đánh giá Pass/Fail
 
-**Bất biến mong đợi (Pass):**
+**Tiêu chí tự động do harness kiểm tra:**
 
 1. Với đầu vào trong chiến dịch, parser hoàn tất hoặc từ chối dữ liệu không hợp lệ bằng lỗi xử lý dự kiến; không phát sinh exception ngoài dự kiến hay tiến trình bị dừng bất thường.
-2. Kết quả trích xuất có kiểu dữ liệu phù hợp; khi tạo được thumbnail, đường dẫn đầu ra tồn tại và ảnh được ghi ở định dạng WebP.
-3. Parser và harness dọn dẹp tài nguyên tạm sau mỗi lần gọi, kể cả khi có lỗi.
-4. Chiến dịch chạy theo giới hạn đã công bố, lưu cấu hình/log cần thiết và các input gây lỗi để có thể tái hiện.
+2. Harness thực sự gọi tuần tự `parse()`, `get_text()` và `get_thumbnail()` theo nhánh parser tương ứng; các exception dự kiến được bỏ qua và exception khác được để Atheris ghi nhận.
 
-**Fail / cần phân tích:** crash hoặc exception ngoài danh sách xử lý dự kiến; treo/timeout; cạn tài nguyên; thumbnail hỏng; hoặc tài nguyên tạm không được dọn dẹp. Mỗi phát hiện cần được lưu, tối giản và tái hiện trước khi phân loại.
+**Tiêu chí thủ công/oracle cần kiểm tra bổ sung:**
+
+1. Kết quả trích xuất có kiểu dữ liệu phù hợp; khi tạo được thumbnail, đường dẫn đầu ra tồn tại và ảnh được ghi ở định dạng WebP.
+2. Parser và harness dọn dẹp tài nguyên tạm sau mỗi lần gọi, kể cả khi có lỗi.
+3. Chiến dịch chạy theo giới hạn đã công bố, lưu cấu hình/log cần thiết và các input gây lỗi để có thể tái hiện.
+4. Artifact crash/minimized input được bảo toàn và có thể chạy lại bằng đúng cấu hình.
+
+**Fail / cần phân tích:** đối với harness là crash hoặc exception ngoài danh sách xử lý dự kiến, treo/timeout hoặc cạn tài nguyên; đối với oracle thủ công là thumbnail hỏng, kiểu kết quả không phù hợp, tài nguyên tạm không được dọn dẹp hoặc artifact không thể tái hiện. Mỗi phát hiện cần được lưu, tối giản và tái hiện trước khi phân loại.
 
 Kết luận Pass chỉ áp dụng cho target, corpus, cấu hình và số lượt chạy đã ghi nhận. Không có crash trong một lần chạy hữu hạn không phải bằng chứng tuyệt đối rằng parser hay toàn hệ thống không còn lỗi. Tài liệu này nêu tiêu chí đánh giá, không báo cáo kết quả chiến dịch; số liệu và phân tích crash thuộc Phần G.
 
