@@ -1,0 +1,272 @@
+{
+  "schema_version": "1.0",
+  "task": "S1.5",
+  "review_date": "2026-11-24",
+  "review_type": "Sprint 1 Review, Retrospective and Overnight Run 1 readiness",
+  "review_scope": {
+    "repository_head": "dc582f7e38b59199b023751162d9b14db8f88e41",
+    "reviewed_commit_range": "c90188705..dc582f7e3",
+    "reviewed_commits": [
+      "c90188705 docs(fuzzing): record Sprint 1 baseline",
+      "60d5c74d8 docs(sdd): add S1.1 implementer report",
+      "50b53b0f9 docs(fuzzing): address S1.1 review findings",
+      "deded67f1 docs(sdd): refresh S1.1 backlog ruling",
+      "aee439ef9 audit fuzzing corpus and parser target",
+      "47dffa088 fix seed corpus execution audit",
+      "3fc7032fb fix S1.2 import mapping",
+      "96605ec15 docs(fuzzing): complete Sprint 1 static evidence",
+      "0e445dd5d docs(fuzzing): address S1.3 review findings",
+      "badf4f745 docs(fuzzing): verify Sprint 1 corpus integration",
+      "dc582f7e3 docs(fuzzing): address S1.4 review findings"
+    ],
+    "worktree_note": "Existing unrelated worktree changes remain untouched: .gitignore and docs/superpowers/."
+  },
+  "sprint_goal": {
+    "text": "Dựng Paperless-ngx local thành công, hoàn tất phân tích kiến trúc, thiết kế và cài đặt Atheris Harness sẵn sàng cho chiến dịch fuzzing.",
+    "overall_status": "PARTIAL_BLOCKED_RUNTIME",
+    "assessment": "Static preparation and traceability are reviewable; Docker-dependent runtime execution, 30-minute smoke fuzzing, and Overnight Run 1 remain blocked/pending."
+  },
+  "deliverables": [
+    {
+      "id": "S1.1-baseline-and-backlog",
+      "owner": "A/D",
+      "items": [
+        "tests/fuzzing/artifacts/baseline-manifest.json",
+        "tests/fuzzing/artifacts/sprint-1-backlog.md",
+        "README_NHOM10.md"
+      ],
+      "status": "VERIFIED_STATIC",
+      "evidence": "Pinned branch/image/dependency/parser mapping, owner mapping, Sprint Goal, and Docker blocker are recorded."
+    },
+    {
+      "id": "S1.2-corpus-and-target",
+      "owner": "B/C",
+      "items": [
+        "tests/fuzzing/artifacts/s1-2-corpus-audit.json",
+        "docs/05_Phan_E_Thiet_Ke_Fuzz_Target_Corpus.md",
+        "tests/fuzzing/corpus/"
+      ],
+      "status": "VERIFIED_STATIC",
+      "evidence": "55 files are present: 8 seed files and 47 generated inputs; all 8 seeds are below 30000 bytes. Import precedence, target contract, hashes, and seed-only/merged commands are documented."
+    },
+    {
+      "id": "S1.3-harness-docs-diagram-evidence",
+      "owner": "A/B/D",
+      "items": [
+        "tests/fuzzing/fuzz_parser.py",
+        "tests/fuzzing/README.md",
+        "docs/01_Phan_A_Tong_Quan_He_Thong.md",
+        "docs/02_Phan_B_Kien_Truc_He_Thong.md",
+        "docs/03_Phan_C_Huong_Dan_Cai_Dat_Demo.md",
+        "docs/04_Phan_D_Ly_Thuyet_Fuzzing_Scope.md",
+        "docker/init-flow.drawio.png",
+        "tests/fuzzing/artifacts/s1-3-static-evidence.json"
+      ],
+      "status": "PARTIAL_STATIC_ONLY",
+      "evidence": "Harness compiles; A-D and README F describe the locked TextDocumentParser target and distinguish static documentation from runtime evidence. The architecture diagram exists. Login/dashboard, ingestion/OCR, and full-text-search execution evidence remains BLOCKED/PENDING."
+    },
+    {
+      "id": "S1.4-integration-verification",
+      "owner": "C/D",
+      "items": [
+        "docs/05_Phan_E_Thiet_Ke_Fuzz_Target_Corpus.md",
+        "tests/fuzzing/artifacts/s1-4-verification.json"
+      ],
+      "status": "VERIFIED_STATIC",
+      "evidence": "Seed-only and merged commands, staging paths, parser contract, and runtime limitation are documented; staging itself is correctly labeled static command/path validation because Docker was unavailable."
+    },
+    {
+      "id": "required-sprint-deliverables",
+      "owner": "D",
+      "items": [
+        "A-E documents",
+        "architecture/data-flow diagram",
+        "three application-flow evidence items",
+        "tests/fuzzing/fuzz_parser.py",
+        "tests/fuzzing/corpus/",
+        "tests/fuzzing/README.md"
+      ],
+      "status": "PARTIAL_BLOCKED_RUNTIME",
+      "evidence": "A-E, harness, corpus, README F, and diagram are present. The three application-flow items are procedures with pending runtime evidence, not locally executed evidence."
+    },
+    {
+      "id": "crash-and-minimized-input-inventory",
+      "owner": "B/C",
+      "items": [
+        "tests/fuzzing/crashes/",
+        "tests/fuzzing/minimized_inputs/crash_sample_01.bin"
+      ],
+      "status": "PENDING_RUNTIME_PROVENANCE",
+      "evidence": "The directories and candidate file exist. The candidate is not accepted as a verified S1 crash because no local runtime reproduction, raw log, stack trace, or checksum manifest was produced in this review."
+    },
+    {
+      "id": "sprint-2-deliverables-not-in-scope",
+      "owner": "A/B/C/D",
+      "items": [
+        ".github/workflows/ci-fuzzing.yml",
+        "tests/fuzzing/test_regression.py",
+        "tests/fuzzing/artifacts/raw/",
+        "tests/fuzzing/artifacts/coverage/",
+        "deliverables/"
+      ],
+      "status": "NOT_PRESENT_SPRINT_2_SCOPE",
+      "evidence": "These are planned Sprint 2 outputs and were not created by S1.5."
+    }
+  ],
+  "bounded_verification": {
+    "performed_at": "2026-11-24",
+    "checks": [
+      {
+        "command": "Get-Content tests/fuzzing/artifacts/*.json | ConvertFrom-Json",
+        "result": "PASS",
+        "observed": "baseline-manifest.json, s1-2-corpus-audit.json, s1-3-static-evidence.json, and s1-4-verification.json parsed successfully."
+      },
+      {
+        "command": "python -m py_compile tests/fuzzing/fuzz_parser.py",
+        "result": "PASS",
+        "exit_code": 0
+      },
+      {
+        "command": "Get-ChildItem tests/fuzzing/corpus -File",
+        "result": "PASS",
+        "observed": "55 total files: 8 seed-* files and 47 generated files; all 8 seed files are under 30000 bytes."
+      },
+      {
+        "command": "Get-FileHash tests/fuzzing/minimized_inputs/crash_sample_01.bin -Algorithm SHA256",
+        "result": "PASS_STATIC_INVENTORY",
+        "observed": "305 bytes; SHA-256 7954F64DB226CD8C0624C95D685B288245160CEBC0DAE9E9FEDE642A63271981. This is an inventory hash, not crash proof."
+      },
+      {
+        "command": "docker compose config --quiet",
+        "result": "PASS",
+        "exit_code": 0
+      },
+      {
+        "command": "Bounded Markdown local-link scan over docs/ and tests/fuzzing/",
+        "result": "PASS",
+        "observed": "248 local links checked; 0 broken local links. External, file, mailto, and anchor links were excluded."
+      },
+      {
+        "command": "git diff --check",
+        "result": "PASS",
+        "exit_code": 0,
+        "scope_note": "Checked the pre-artifact worktree; unrelated existing changes were not modified."
+      },
+      {
+        "command": "docker info",
+        "result": "BLOCKED",
+        "exit_code": 1,
+        "observed": "Docker client is installed, but the server/API connection to npipe:////./pipe/dockerDesktopLinuxEngine is unavailable. No container/image/health claim is made."
+      }
+    ],
+    "not_run_by_policy": [
+      "30-minute integrated harness smoke fuzz",
+      "Overnight Run 1",
+      "Docker staging and container health checks",
+      "login/dashboard, ingestion/OCR, and full-text-search runtime flows",
+      "candidate crash reproduction/minimization",
+      "coverage collection and runtime metrics"
+    ]
+  },
+  "blockers": [
+    {
+      "id": "BLK-S1-DOCKER-ENGINE",
+      "owner": "A",
+      "status": "OPEN",
+      "impact": "Blocks container health, staging, integrated fuzzing, application-flow evidence, crash reproduction, and Overnight Run 1.",
+      "observed_error": "permission denied while trying to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine",
+      "remediation_commands": [
+        "docker desktop start",
+        "docker context use desktop-linux",
+        "docker info",
+        "docker compose up -d",
+        "docker compose ps --all"
+      ],
+      "gate": "Do not mark runtime items complete until docker info, compose health, and the relevant commands return verified output."
+    },
+    {
+      "id": "BLK-S1-RUNTIME-PROVENANCE",
+      "owner": "B/C/D",
+      "status": "OPEN",
+      "impact": "Existing crash_sample_01.bin and historical README/G/H claims cannot be treated as this Sprint's verified fuzz result without raw log, duration, executions, exec/sec, configuration, and checksum provenance.",
+      "remediation": "After Docker recovery, run the bounded reproduction first; retain raw output and update metrics only from official run artifacts."
+    },
+    {
+      "id": "BLK-EXTERNAL-BOARD",
+      "owner": "D",
+      "status": "OPEN_OR_NOT_REQUIRED",
+      "impact": "No Trello/Jira/Discord board link is available in the workspace; repository backlog remains the auditable ownership record.",
+      "remediation": "If course requirements require an external board, add its link and synchronized owners to sprint-1-backlog.md."
+    }
+  ],
+  "retrospective": {
+    "went_well": [
+      "The team converged on a traceable baseline, owner mapping, parser import precedence, corpus hashes, and explicit static/runtime boundaries.",
+      "Review fixes corrected stale ownership metadata, command paths, branch-specific parser behavior, and unsupported runtime claims.",
+      "The existing 55-file corpus and candidate artifacts were preserved rather than recreated."
+    ],
+    "did_not_go_well": [
+      "Docker Desktop Linux engine was unavailable throughout the bounded review, so the Sprint 1 runtime exit criteria could not be demonstrated.",
+      "Runtime evidence and raw fuzz metrics are still absent; historical claims in existing documents require provenance before reuse.",
+      "An external board is not available in this workspace, so synchronization remains manual/pending."
+    ],
+    "actions_for_sprint_2": [
+      {
+        "action": "Start and verify Docker Linux engine, then rerun health, staging, and application-flow checks.",
+        "owner": "A",
+        "priority": "P0"
+      },
+      {
+        "action": "Run and archive Overnight Run 1 raw log, command line, duration, execution count, exec/sec, crash count, coverage/checksum, and environment manifest.",
+        "owner": "B/C",
+        "priority": "P0"
+      },
+      {
+        "action": "Reproduce crash_sample_01.bin before classifying it as a crash or regression input; update G/H only from verified evidence.",
+        "owner": "B/D",
+        "priority": "P0"
+      },
+      {
+        "action": "Create regression test and CI workflow only after an input is verified, with bounded PR smoke and scheduled overnight configuration.",
+        "owner": "B/A",
+        "priority": "P1"
+      }
+    ]
+  },
+  "overnight_run_1": {
+    "owner": "B (run), C (collection), A (environment), D (review)",
+    "status": "BLOCKED_PENDING_DOCKER",
+    "configuration_status": "READY_TO_EXECUTE_AFTER_RUNTIME_GATE; not executed",
+    "campaign": {
+      "target": "tests/fuzzing/fuzz_parser.py",
+      "input_mode": "merged seed + generated corpus",
+      "container_staging": "/tmp/fuzzing/",
+      "corpus": "/tmp/fuzzing/corpus/",
+      "max_len_bytes": 30720,
+      "duration_seconds": 28800,
+      "duration_human": "8 hours",
+      "artifact_prefix": "/tmp/fuzzing/artifacts/raw/",
+      "planned_outputs": [
+        "/tmp/fuzzing/artifacts/raw/overnight-run-1.log",
+        "/tmp/fuzzing/artifacts/raw/crash-* or leak-*",
+        "/tmp/fuzzing/artifacts/coverage/",
+        "host-side copied artifacts under tests/fuzzing/artifacts/raw/ and tests/fuzzing/artifacts/coverage/"
+      ]
+    },
+    "exact_commands_after_remediation": [
+      "docker compose exec webserver mkdir -p /tmp/fuzzing/artifacts/raw /tmp/fuzzing/artifacts/coverage",
+      "docker compose cp tests/fuzzing/. webserver:/tmp/fuzzing/",
+      "docker compose exec webserver sh -lc 'python3 /tmp/fuzzing/fuzz_parser.py -max_total_time=28800 -max_len=30720 -artifact_prefix=/tmp/fuzzing/artifacts/raw/ /tmp/fuzzing/corpus/ 2>&1 | tee /tmp/fuzzing/artifacts/raw/overnight-run-1.log'",
+      "docker compose cp webserver:/tmp/fuzzing/artifacts/. tests/fuzzing/artifacts/"
+    ],
+    "why_not_run": "The Docker server/API probe failed; starting or waiting for Docker and running an 8-hour campaign would violate the requested bounded/no-fabrication scope.",
+    "metrics": "PENDING; no duration, executions, exec/sec, crash count, coverage, or runtime log is claimed."
+  },
+  "sprint_1_exit_review": {
+    "static_preparation": "REVIEWABLE",
+    "local_runtime": "BLOCKED",
+    "target_and_corpus": "STATICALLY_READY",
+    "overnight_run_1": "BLOCKED_PENDING",
+    "recommendation": "Carry the runtime gate and evidence collection into Sprint 2; do not publish a 0-crash conclusion from this review."
+  }
+}
