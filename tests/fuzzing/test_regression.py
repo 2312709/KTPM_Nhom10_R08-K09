@@ -29,6 +29,18 @@ try:
 except Exception:
     pass
 
+# Đảm bảo Django settings tối thiểu luôn sẵn sàng cả trong Docker lẫn trên GitHub Actions
+from django.conf import settings
+if not settings.configured:
+    try:
+        settings.configure(
+            SCRATCH_DIR=Path(tempfile.gettempdir()) / "paperless-scratch",
+            THUMBNAIL_FONT_NAME="",
+            SECRET_KEY="test-secret-key-for-qa-testing-nhom10",
+        )
+    except Exception:
+        pass
+
 try:
     from paperless_text.parsers import TextDocumentParser
 except ImportError:
