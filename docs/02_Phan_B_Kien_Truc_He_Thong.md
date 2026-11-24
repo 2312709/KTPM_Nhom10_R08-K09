@@ -159,7 +159,7 @@ classDiagram
 
 ### Module 2: `src/paperless/parsers/text.py` (Fuzz target hiện tại)
 - **Tập tin:** [`src/paperless/parsers/text.py`](../src/paperless/parsers/text.py)
-- **Mapping:** `tests/fuzzing/fuzz_parser.py` import `paperless.parsers.text.TextDocumentParser`; `documents.parsers.ParseError` là lớp lỗi được harness xử lý.
+- **Import precedence:** `tests/fuzzing/fuzz_parser.py` thử `paperless_text.parsers.TextDocumentParser` trước; nếu import đó thất bại (`ImportError`) thì fallback sang `paperless.parsers.text.TextDocumentParser`. `documents.parsers.ParseError` được import riêng.
 - **Giới hạn:** Harness ghi bytes vào file `.txt` tạm và truyền MIME `text/plain`, nên seed PDF/PNG hiện là byte seed chứ không kích hoạt PDF/image parser.
 - **Các thành phần cốt lõi:**
   - `class TextDocumentParser`: đọc nội dung từ file và cung cấp `parse()`, `get_text()` và `get_thumbnail()` cho contract mà harness đang gọi.

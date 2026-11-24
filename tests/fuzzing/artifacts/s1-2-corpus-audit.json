@@ -12,6 +12,11 @@
     "size_limit_bytes": 30000,
     "generated_inputs_are_separate": true,
     "generated_naming": "libFuzzer/Atheris hash-named files without the seed-* prefix; they remain in the same runtime corpus directory and are not seed records.",
+    "execution": {
+      "seed_only_command": "docker compose exec webserver python3 /usr/src/paperless/tests/fuzzing/fuzz_parser.py -max_len=30720 /usr/src/paperless/tests/fuzzing/corpus/seed-01-simple.pdf /usr/src/paperless/tests/fuzzing/corpus/seed-02-even-page.pdf /usr/src/paperless/tests/fuzzing/corpus/seed-03-rtl.pdf /usr/src/paperless/tests/fuzzing/corpus/seed-04-simple.png /usr/src/paperless/tests/fuzzing/corpus/seed-05-noalpha.png /usr/src/paperless/tests/fuzzing/corpus/seed-06-mail-first.pdf /usr/src/paperless/tests/fuzzing/corpus/seed-07-mail-sample.png /usr/src/paperless/tests/fuzzing/corpus/seed-08-no-dpi.png",
+      "merged_command": "docker compose exec webserver python3 /usr/src/paperless/tests/fuzzing/fuzz_parser.py -max_len=30720 /usr/src/paperless/tests/fuzzing/corpus/",
+      "max_len_reason": "30720 bytes equals 30 KiB and bounds fuzzer-generated payloads to the campaign limit; it does not rewrite or duplicate any corpus file."
+    },
     "seeds": [
       {
         "name": "seed-01-simple.pdf",
@@ -88,6 +93,7 @@
     "primary_import": "paperless.parsers.text.TextDocumentParser",
     "primary_source": "src/paperless/parsers/text.py",
     "compatibility_import": "paperless_text.parsers.TextDocumentParser",
+    "import_precedence": "Try paperless_text.parsers.TextDocumentParser first; on ImportError, fallback to paperless.parsers.text.TextDocumentParser.",
     "parse_error_import": "documents.parsers.ParseError",
     "parse_error_source": "src/documents/parsers.py",
     "runtime_contract": "Payload bytes are written to a temporary .txt file and parsed with MIME text/plain; seed filename extensions do not select a PDF or image parser.",
@@ -112,6 +118,7 @@
       "The parser contract returns text and may create a temporary thumbnail without an archive when produce_archive=False."
     ]
   },
+  "sha256_display_note": "The Markdown table abbreviates SHA-256 values with an ellipsis; this JSON contains the full lowercase hexadecimal values.",
   "structure": {
     "required_paths_present": [
       "docs/01_Phan_A_Tong_Quan_He_Thong.md",

@@ -264,8 +264,9 @@ paperless-ngx/                 # THƯ MỤC MÃ NGUỒN GỐC CỦA HỆ THỐNG
      - `parse(self, document_path, mime_type, file_name=None)`
      - `get_optimised_thumbnail(self, path, mime_type)`
    - Định nghĩa ngoại lệ `ParseError`: Đây là invariant cốt lõi của bài toán Fuzzing. Khi nạp file biến dạng vào parser, hệ thống bắt buộc phải ném ra `ParseError` có kiểm soát, tuyệt đối không được phép gây ra Segmentation Fault hoặc Unhandled Panic.
-2. **`paperless-ngx/src/paperless/parsers/tesseract.py`:**
-   - Chứa lớp `RasterAndPdfParser`, hiện thực việc giải mã PDF và ảnh raster bằng `pdf2image`, `pikepdf`, `Pillow` và gọi lệnh nhị phân `tesseract` trích xuất chữ. Đây là module mục tiêu số 1 cho chiến dịch Fuzz Testing K09.
+2. **Fuzz target hiện tại `src/paperless/parsers/text.py`:**
+   - `tests/fuzzing/fuzz_parser.py` thử import theo đúng thứ tự: trước tiên `paperless_text.parsers.TextDocumentParser`, nếu `ImportError` thì fallback sang `paperless.parsers.text.TextDocumentParser`. `documents.parsers.ParseError` được import riêng để nhận diện expected exception.
+   - `tesseract.py` vẫn là parser PDF/ảnh của luồng nghiệp vụ và chỉ là target pivot có điều kiện; không phải target chính của harness hiện tại.
 3. **`paperless-ngx/src/documents/consumer.py`:**
    - Chứa lớp `Consumer`: Thực hiện tiếp nhận tệp, giải mã tên file, xác định MIME Type, khởi tạo parser tương ứng từ `get_parser_registry()`, gọi `parse()`, lưu tài liệu vào thư mục `media/`, tạo bản ghi trong Database và kích hoạt tín hiệu lập chỉ mục.
 

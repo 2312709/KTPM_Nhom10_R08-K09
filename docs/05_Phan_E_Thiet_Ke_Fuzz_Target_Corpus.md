@@ -11,6 +11,8 @@ Phần này xác định dữ liệu đầu vào, điều kiện chạy, các b�
 
 Theo phân công, corpus ban đầu gồm các tệp PDF/PNG chuẩn, nhỏ hơn 30 KB. Tuy nhiên, harness hiện tại luôn ghi mỗi đầu vào thành tệp `.txt`, truyền MIME `text/plain` và gọi `TextDocumentParser`. Vì vậy, nội dung PDF/PNG trong corpus được xem là **chuỗi byte đầu vào**, không phải tài liệu được xử lý bởi PDF parser hoặc image parser. Corpus này không kiểm thử OCR, giải mã PDF hay giải mã ảnh. Muốn kiểm thử các parser tương ứng cần thay đổi phạm vi/harness và phối hợp với Thành viên B; phần này không tự ý sửa harness.
 
+**Import precedence của harness:** `tests/fuzzing/fuzz_parser.py` thử import `paperless_text.parsers.TextDocumentParser` trước; nếu nhận `ImportError` thì fallback sang `paperless.parsers.text.TextDocumentParser`. `documents.parsers.ParseError` được import riêng từ `src/documents/parsers.py`.
+
 ## 2. Test Model
 
 ### 2.1. Input
@@ -39,7 +41,7 @@ Payload rỗng hiện được `TestOneInput` bỏ qua trước khi khởi tạo
 | ID | Invariant kỳ vọng (Pass) | Dấu hiệu Fail / cần phân tích |
 | --- | --- | --- |
 | INV-01 | Payload rỗng được bỏ qua; payload khác rỗng được xử lý mà không làm tiến trình dừng bất thường. | Crash, tiến trình bị dừng, hoặc treo/timeout. |
-| INV-02 | Parser hoàn tất hoặc từ chối dữ liệu bằng ngoại lệ dự kiến (`ParseError`, `UnicodeDecodeError`, `ValueError`) mà harness hiện bắt. | Ngoại lệ không dự kiến thoát khỏi target hoặc lỗi native làm dừng tiến trình. |
+| INV-02 | Parser hoàn tất hoặc từ chối dữ liệu bằng ngoại lệ dự kiến (`ParseError`, `UnicodeDecodeError`, `ValueError`, `OSError`) mà harness hiện bắt. | Ngoại lệ không dự kiến thoát khỏi target hoặc lỗi native làm dừng tiến trình. |
 | INV-03 | Sau khi parse thành công, `get_text()` trả về `str`. Với dữ liệu văn bản lỗi UTF-8, helper hiện tại thay byte lỗi bằng ký tự thay thế; byte NUL bị loại khỏi nội dung. | Kiểu trả về không phù hợp hoặc lỗi ngoài dự kiến khi truy cập kết quả. |
 | INV-04 | Khi tạo thumbnail thành công, đường dẫn trả về tồn tại, là tệp ảnh WebP trong thư mục tạm của parser. | Không tạo được tệp, tệp hỏng/không đúng định dạng, hoặc lỗi không dự kiến. |
 | INV-05 | Thư mục tạm của parser được dọn khi thoát context manager; tệp payload tạm được xóa trong `finally`, kể cả khi xảy ra lỗi. | Tài nguyên/tệp tạm còn sót sau lần gọi. |
@@ -51,7 +53,7 @@ Harness hiện gọi `parse()`, `get_text()` và `get_thumbnail()`, đồng th�
 
 Các tệp dưới đây được chọn từ fixture kiểm thử đang có trong repository, không tải thêm dữ liệu bên ngoài. Bản sao phục vụ fuzzing được đặt trong `tests/fuzzing/corpus/`; manifest audit đầy đủ MIME, kích thước, SHA-256 và mục đích là [`tests/fuzzing/artifacts/s1-2-corpus-audit.json`](../tests/fuzzing/artifacts/s1-2-corpus-audit.json).
 
-| Seed | MIME | Kích thước (byte) | SHA-256 | Mục đích |
+| Seed | MIME | Kích thước (byte) | SHA-256 (abbrev.; full in manifest) | Mục đích |
 | --- | --- | ---: | --- | --- |
 | `seed-01-simple.pdf` | `application/pdf` | 22.926 | `1093cf6e...d1ff2ab` | PDF cơ sở một trang |
 | `seed-02-even-page.pdf` | `application/pdf` | 3.386 | `56ccc378...d2f1c5d6` | Biên PDF nhiều trang/chẵn |
@@ -62,7 +64,7 @@ Các tệp dưới đây được chọn từ fixture kiểm thử đang có tro
 | `seed-07-mail-sample.png` | `image/png` | 7.057 | `fd9f82d7...52b094ac` | Ảnh mẫu thư |
 | `seed-08-no-dpi.png` | `image/png` | 6.980 | `9203f9ec...e69c1d6d` | PNG không metadata DPI |
 
-Tổng cộng có 8 seed PDF/PNG; kích thước lớn nhất là 22.926 byte, nhỏ hơn ngưỡng 30.000 byte. Ngoài 8 seed, thư mục hiện có 47 file generated hash-named từ các phiên trước; chúng được giữ nguyên và không được tính vào seed manifest. Các fixture được giữ nguyên nội dung khi sao chép. Phần mở rộng giúp nhận biết định dạng seed, nhưng harness không dùng phần mở rộng đó để chọn parser.
+Tổng cộng có 8 seed PDF/PNG; kích thước lớn nhất là 22.926 byte, nhỏ hơn ngưỡng 30.000 byte. SHA-256 trong bảng được viết rút gọn để dễ đọc; giá trị đầy đủ nằm trong manifest audit. Ngoài 8 seed, thư mục hiện có 47 file generated hash-named từ các phiên trước; chúng được giữ nguyên và không được tính vào seed manifest. Các fixture được giữ nguyên nội dung khi sao chép. Phần mở rộng giúp nhận biết định dạng seed, nhưng harness không dùng phần mở rộng đó để chọn parser.
 
 ## 4. Phân tích biên và quy trình chạy ổn định
 
@@ -76,14 +78,23 @@ Tổng cộng có 8 seed PDF/PNG; kích thước lớn nhất là 22.926 byte, n
 
 ### 4.2. Chạy thử harness trong 30 phút
 
-Điều kiện chạy theo hướng dẫn Phần F: Docker Compose đã khởi động và container `webserver` đang hoạt động. Lệnh chiến dịch 30 phút với giới hạn đầu vào 30 KiB:
+Điều kiện chạy theo hướng dẫn Phần F: Docker Compose đã khởi động và container `webserver` đang hoạt động. Lệnh seed-only 30 phút dưới đây truyền trực tiếp đúng 8 file `seed-*`, không truyền 47 generated input; `-max_len=30720` giới hạn mọi payload do fuzzer sinh ở 30 KiB (30 × 1024), phù hợp với yêu cầu kích thước seed/campaign:
 
 ```bash
 docker compose exec webserver python3 /usr/src/paperless/tests/fuzzing/fuzz_parser.py \
   -max_total_time=1800 \
   -max_len=30720 \
-  /usr/src/paperless/tests/fuzzing/corpus/
+  /usr/src/paperless/tests/fuzzing/corpus/seed-01-simple.pdf \
+  /usr/src/paperless/tests/fuzzing/corpus/seed-02-even-page.pdf \
+  /usr/src/paperless/tests/fuzzing/corpus/seed-03-rtl.pdf \
+  /usr/src/paperless/tests/fuzzing/corpus/seed-04-simple.png \
+  /usr/src/paperless/tests/fuzzing/corpus/seed-05-noalpha.png \
+  /usr/src/paperless/tests/fuzzing/corpus/seed-06-mail-first.pdf \
+  /usr/src/paperless/tests/fuzzing/corpus/seed-07-mail-sample.png \
+  /usr/src/paperless/tests/fuzzing/corpus/seed-08-no-dpi.png
 ```
+
+Để chạy merged corpus (8 seed + 47 generated input), dùng riêng đường dẫn thư mục: `/usr/src/paperless/tests/fuzzing/corpus/`. Hai chế độ chỉ tham chiếu file hiện có; không tạo bản sao seed hay viết lại generated input.
 
 Ghi nhận phiên chạy riêng: thời điểm bắt đầu/kết thúc, commit đang kiểm thử, lệnh và tham số, trạng thái container, lượt chạy/coverage do Atheris báo cáo, CPU/bộ nhớ nếu theo dõi được, cùng mọi crash/timeout/artifact. Chỉ kết luận ổn định trong phạm vi target, corpus và cấu hình đã chạy; không diễn giải việc không có crash thành bằng chứng tuyệt đối về độ an toàn.
 
