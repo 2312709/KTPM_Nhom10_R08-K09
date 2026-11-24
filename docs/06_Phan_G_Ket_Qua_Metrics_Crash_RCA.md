@@ -15,7 +15,7 @@ Chiến dịch Fuzz Testing được triển khai nhằm đánh giá độ tin c
 | :--- | :--- |
 | **Công cụ Fuzzing dự kiến/cấu hình** | `Atheris v2.3.0` kết hợp LLVM `libFuzzer`, **PENDING_RUNTIME** — phiên bản runtime chưa được xác nhận |
 | **Môi trường dự kiến/cấu hình** | Docker Container `paperless-webserver` (Python 3.11.8 on Linux x86_64), **PENDING_RUNTIME** — chưa xác nhận bằng runtime |
-| **Merged corpus dự kiến** | 55 tệp: 8 seed + 47 generated (kích thước từ 1 byte đến 22.926 bytes, tổng dung lượng 117.604 bytes) |
+| **Merged corpus dự kiến** | 55 tệp: 8 seed + 47 generated (kích thước từ 1 byte đến 22.926 bytes, tổng dung lượng 117.604 bytes); đây là cấu hình corpus được audit tĩnh, chưa phải kết quả campaign runtime |
 | **Harness thực thi** | `tests/fuzzing/fuzz_parser.py` |
 | **Phạm vi kiểm thử** | Gọi liên tục 3 phương thức nghiệp vụ: `parse()`, `get_text()`, `get_thumbnail()` |
 | **Chiến lược đột biến** | Coverage-guided mutational fuzzing qua Atheris/libFuzzer; custom mutator là **STATIC_HARNESS_OBSERVATION** (không thấy đăng ký trong harness), entropic schedule **NOT_CONFIGURED/NOT_OBSERVED** |
@@ -24,7 +24,7 @@ Chiến dịch Fuzz Testing được triển khai nhằm đánh giá độ tin c
 
 ## 2. Báo cáo Số liệu Thực thi (Execution Metrics)
 
-Tại thời điểm S2.2, Docker runtime chưa khả dụng nên chiến dịch 48 giờ chưa được thực thi. Schema và quy trình thu thập bắt buộc được ghi tại `tests/fuzzing/artifacts/s2-2-campaign-metrics-schema.json`. Mọi trường chưa có bằng chứng runtime dùng trạng thái `PENDING_RUNTIME` và giá trị `NOT_OBSERVED`; không được diễn giải thành 0, pass hoặc “không có crash”.
+Tại thời điểm S2.2, Docker runtime chưa khả dụng nên chiến dịch 48 giờ chưa được thực thi. Schema và quy trình thu thập bắt buộc được ghi tại [S2.2 campaign metrics schema](../tests/fuzzing/artifacts/s2-2-campaign-metrics-schema.json). Mọi trường chưa có bằng chứng runtime dùng trạng thái `PENDING_RUNTIME` và giá trị `NOT_OBSERVED`; không được diễn giải thành 0, pass hoặc “không có crash”.
 
 ### 2.1. Bảng tổng hợp số liệu các đợt chạy
 
@@ -33,14 +33,14 @@ Tại thời điểm S2.2, Docker runtime chưa khả dụng nên chiến dịch
 | **S2.2 — merged** | `-max_total_time=172800 -max_len=30720` | `PENDING_RUNTIME` | `NOT_OBSERVED` | `NOT_OBSERVED` | `NOT_OBSERVED` | `PENDING_RUNTIME` |
 | **S2.2 — seed-only fallback** | `-max_total_time=172800 -max_len=30720` | `PENDING_RUNTIME` | `NOT_OBSERVED` | `NOT_OBSERVED` | `NOT_OBSERVED` | `PENDING_RUNTIME` |
 
-Các trường bắt buộc khác — thời điểm bắt đầu/kết thúc, duration, commit, image digest, corpus/config hash, mutator, crash/unique-crash, exit code, coverage reference và log SHA-256 — được định nghĩa trong artifact schema. Chỉ bổ sung giá trị sau khi có raw log và artifact được copy từ container. Lệnh thu provenance được ghi trong `provenance_collection.commands`; hiện chúng chỉ là **STATIC_CONFIGURATION**, chưa thực thi.
+Các trường bắt buộc khác — thời điểm bắt đầu/kết thúc, duration, commit, image digest, corpus/config hash, mutator, crash/unique-crash, exit code, coverage reference và log SHA-256 — được định nghĩa trong artifact schema. Chỉ bổ sung giá trị sau khi có raw log và artifact được copy từ container. Lệnh thu provenance được ghi trong `provenance_collection.commands`; hiện chúng chỉ là **STATIC_CONFIGURATION**, chưa thực thi. Chi tiết corpus được truy nguyên về [baseline manifest](../tests/fuzzing/artifacts/baseline-manifest.json) và [S1.2 corpus audit](../tests/fuzzing/artifacts/s1-2-corpus-audit.json).
 
 ### 2.2. Phân tích hiệu năng và bộ nhớ
 - **Cách diễn giải sau khi có dữ liệu:** `exec/s` chỉ lấy từ raw log của Atheris/libFuzzer. Tốc độ dự kiến phụ thuộc môi trường và không được suy ra từ tài liệu tĩnh. Mỗi lượt thử nghiệm có thể:
   1. Ghi dữ liệu ra tệp tạm trên ổ đĩa (`tempfile.mkstemp`).
   2. Khởi tạo đối tượng parser và thư mục scratch tạm.
   3. Giải mã text và khởi tạo đối tượng ảnh Pillow (`Image.new`).
-  4. Vẽ text lên ảnh (`ImageDraw.Draw.text`) và nén thành tệp ảnh `WebP` (`img.save`).
+  4. Vẽ text lên ảnh bằng `draw.multiline_text(...)` và nén thành tệp ảnh `WebP` (`img.save`).
   5. Dọn dẹp tệp tạm qua khối `finally` (`os.unlink` và `parser.cleanup()`).
 - **Quản lý bộ nhớ (Memory Stability):** `NOT_OBSERVED` cho S2.2; chỉ kết luận sau khi có log/telemetry runtime.
 
@@ -49,23 +49,23 @@ Các trường bắt buộc khác — thời điểm bắt đầu/kết thúc, d
 ## 3. Báo cáo Kết quả Lỗi (Crash Report)
 
 ### 3.1. Danh sách ngoại lệ phát hiện
-Số lần chạy, crash và unique crash của S2.2 hiện là `PENDING_RUNTIME`/`NOT_OBSERVED`. Không có kết luận 0-crash cho đến khi campaign hoàn tất, exit code và thư mục crash được kiểm tra.
+Số lần chạy, crash và unique crash của S2.2 hiện là `PENDING_RUNTIME`/`NOT_OBSERVED`. Không có kết luận 0-crash cho đến khi campaign hoàn tất, exit code và thư mục crash được kiểm tra. Quy trình triage, deduplication và bằng chứng cần có được ghi trong [S2.3 crash triage](../tests/fuzzing/artifacts/s2-3-crash-triage.json).
 
 Không ghi log kết quả mẫu tại thời điểm này; raw log thật phải được lưu ở `tests/fuzzing/artifacts/raw/s2-2-48h.log` hoặc tên seed-only tương ứng.
 
 ### 3.2. Tái hiện crash
-Chưa có crash runtime được xác minh trong S2.2. Nếu campaign tạo artifact, phải sao chép input, ghi hash, chạy reproduction bounded và cập nhật `crash_count`/`unique_crash_count` từ bằng chứng thực tế. Artifact tồn tại sẵn trong repository chỉ là inventory cho đến khi được tái hiện.
+Chưa có crash runtime được xác minh trong S2.2; trạng thái này là `NOT_OBSERVED`, không phải kết luận 0-crash. Nếu campaign tạo artifact, phải sao chép input, ghi hash, chạy reproduction bounded và cập nhật `crash_count`/`unique_crash_count` từ bằng chứng thực tế. Artifact tồn tại sẵn trong repository chỉ là inventory cho đến khi được tái hiện. Nhánh minimization hoặc coverage chỉ được chọn theo điều kiện trong [S2.4 minimize-or-coverage](../tests/fuzzing/artifacts/s2-4-minimize-or-coverage.json).
 
 ---
 
 ## 4. Phân tích Nguyên nhân Gốc rễ (Root Cause Analysis - RCA)
 
-Câu hỏi trọng tâm: *Vì sao `TextDocumentParser` không bị sập (crash) ngay cả khi nhận hàng nghìn luồng byte rác, byte phân mảnh hoặc cấu trúc nhị phân phức tạp?*
+Câu hỏi phân tích tĩnh: *Cơ chế nào trong `TextDocumentParser` được kỳ vọng xử lý luồng byte bất thường mà không tự biến lỗi giải mã thành crash?* Đây không phải kết luận rằng campaign đã chạy hoặc không phát hiện crash.
 
-Đội ngũ QA đã phân tích chi tiết mã nguồn triển khai thực tế của Paperless-ngx để giải thích cơ chế phòng vệ này:
+Đội ngũ QA đã đối chiếu mã nguồn triển khai thực tế của Paperless-ngx để mô tả cơ chế này; bằng chứng runtime vẫn `PENDING_RUNTIME`.
 
 ### 4.1. Cơ chế phòng thủ giải mã văn bản (`read_file_handle_unicode_errors`)
-Trong `src/paperless/parsers/text.py`, `TextDocumentParser.parse()` gọi `paperless.parsers.utils.read_file_handle_unicode_errors`:
+Trong `src/paperless/parsers/text.py:164-187`, `TextDocumentParser.parse()` gọi `paperless.parsers.utils.read_file_handle_unicode_errors` (chi tiết được ghi trong [S2.5 RCA](../tests/fuzzing/artifacts/s2-5-root-cause-analysis.json)):
 
 ```python
 def read_file_handle_unicode_errors(filepath: Path, log=None) -> str:
@@ -120,24 +120,38 @@ def get_thumbnail(self, document_path: Path, mime_type: str) -> Path:
 
 - **Phân tích kỹ thuật:**
   - Thư viện Pillow với layout `ImageFont.Layout.BASIC` xử lý chuỗi đã đọc bằng `errors="replace"`; đây là phân tích tĩnh, không thay thế cho kiểm chứng runtime.
-  - Định dạng nén `WEBP` lưu trữ ảnh render tĩnh một cách trơn tru.
+  - Mã nguồn yêu cầu đầu ra `WEBP`; việc tạo ảnh thành công trong runtime vẫn `PENDING_RUNTIME`, không được suy ra từ đoạn code tĩnh.
 
 ### 4.3. Đánh giá tính an toàn của vòng đời tài nguyên (Resource Lifecycle)
 - Harness tạo tệp tạm và xóa trong `finally: os.unlink(temp_path)`; với implementation hiện tại, `TextDocumentParser` dọn thư mục scratch qua `__exit__` của context manager.
 - Nhánh tương thích của harness gọi `parser.cleanup()` chỉ khi parser không hỗ trợ context manager; hành vi đó là fallback của harness và chưa được kiểm chứng runtime trong S2.2.
-- Việc giải phóng tài nguyên triệt để sau mỗi lượt chạy giúp hệ điều hành không bị cạn kiệt file descriptor hoặc bộ nhớ đĩa.
+- Việc giải phóng tài nguyên được mô tả như invariant kỳ vọng từ mã nguồn/harness; việc không rò rỉ file descriptor hoặc bộ nhớ đĩa chưa được đo trong runtime và vẫn `NOT_OBSERVED`.
 
 ---
 
 ## 5. Kết luận & Khuyến nghị QA
 
 ### 5.1. Kết luận hiện tại
-1. **Trạng thái campaign:** `PENDING_RUNTIME`; Docker chưa khả dụng nên chưa có kết luận về 48 giờ fuzzing.
-2. **Phân tích tĩnh:** Cơ chế fallback `errors="replace"`, tạo thumbnail và cleanup được mô tả từ mã nguồn; đây không phải bằng chứng thay thế cho campaign runtime.
+1. **Trạng thái campaign:** `PENDING_RUNTIME`; Docker chưa khả dụng nên chưa có kết luận về 48 giờ fuzzing. Cấu hình và release gate được truy nguyên về [S2.1 planning](../tests/fuzzing/artifacts/s2-1-sprint-planning-overnight-run-2.json) và [S2.2 schema](../tests/fuzzing/artifacts/s2-2-campaign-metrics-schema.json).
+2. **Phân tích tĩnh:** Cơ chế fallback `errors="replace"`, yêu cầu tạo thumbnail và cleanup được mô tả từ mã nguồn; đây không phải bằng chứng thay thế cho campaign runtime.
 3. **Invariants và crash:** `NOT_OBSERVED` cho đến khi có log, exit code, crash inventory, coverage reference và checksum được review.
 
 ### 5.2. Khuyến nghị cho các giai đoạn tiếp theo
-- **Mở rộng phạm vi Fuzzing:** Vì `TextDocumentParser` quá an toàn trước đầu vào văn bản, rủi ro tiềm ẩn thực sự của Paperless-ngx tập trung ở các Parser phức tạp hơn như:
+- **Mở rộng phạm vi Fuzzing:** Nếu campaign runtime sau này cho thấy `TextDocumentParser` không tạo finding đã xác minh, có thể xem xét các parser phức tạp hơn như:
   - `RasterisedDocumentParser` (phụ thuộc ImageMagick, Ghostscript, Tesseract OCR - C/C++ libraries dễ tổn thương bộ nhớ).
   - `TikaDocumentParser` và `MailDocumentParser` (xử lý MIME đa thành phần, định dạng MS Office).
 - **Đóng góp cho dự án:** Chỉ đưa số liệu vào Master report sau khi artifact S2.2 được cập nhật từ runtime evidence và review traceability hoàn tất.
+
+---
+
+## 6. G-lock và truy nguyên artifact
+
+Part G chỉ được xem là **locked** khi các giá trị runtime có nguồn bằng chứng cụ thể. Hiện tại:
+
+- **Metrics/campaign:** [S2.2 schema](../tests/fuzzing/artifacts/s2-2-campaign-metrics-schema.json) — cấu hình đã định nghĩa, dữ liệu 48 giờ `PENDING_RUNTIME`.
+- **Corpus/provenance:** [baseline manifest](../tests/fuzzing/artifacts/baseline-manifest.json), [S1.2 audit](../tests/fuzzing/artifacts/s1-2-corpus-audit.json) — merged corpus là 8 seed + 47 generated; không phải 55 seed.
+- **Crash triage:** [S2.3 triage](../tests/fuzzing/artifacts/s2-3-crash-triage.json) — `NOT_OBSERVED`; candidate chưa xác minh không được tính là crash.
+- **Minimization/coverage:** [S2.4 procedure](../tests/fuzzing/artifacts/s2-4-minimize-or-coverage.json) — chỉ chạy theo nhánh điều kiện; kết quả hiện `NOT_OBSERVED`/`BLOCKED_RUNTIME`.
+- **RCA:** [S2.5 RCA](../tests/fuzzing/artifacts/s2-5-root-cause-analysis.json) — source-grounded, `NO_VERIFIED_CRASH`; không phải RCA của một crash runtime.
+
+Verification details and the hashes of the locked inputs are recorded in [S2.6 Part G lock](../tests/fuzzing/artifacts/s2-6-part-g-lock.json). Không có claim runtime, coverage, crash count bằng số 0, hoặc “campaign pass” nào được tạo bởi bản khóa này.

@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.0",
+  "task": "S2.6",
+  "days": "17-18",
+  "artifact_status": "STATIC_PART_G_LOCK_RUNTIME_PENDING",
+  "purpose": "Bounded static lock for Part G traceability and evidence wording; no Docker, fuzz campaign, crash, or coverage runtime result is claimed.",
+  "reviewed_files": [
+    "docs/06_Phan_G_Ket_Qua_Metrics_Crash_RCA.md",
+    "tests/fuzzing/artifacts/baseline-manifest.json",
+    "tests/fuzzing/artifacts/s1-2-corpus-audit.json",
+    "tests/fuzzing/artifacts/s1-3-static-evidence.json",
+    "tests/fuzzing/artifacts/s1-4-verification.json",
+    "tests/fuzzing/artifacts/s1-5-sprint-review.json",
+    "tests/fuzzing/artifacts/s2-1-sprint-planning-overnight-run-2.json",
+    "tests/fuzzing/artifacts/s2-2-campaign-metrics-schema.json",
+    "tests/fuzzing/artifacts/s2-3-crash-triage.json",
+    "tests/fuzzing/artifacts/s2-4-minimize-or-coverage.json",
+    "tests/fuzzing/artifacts/s2-5-root-cause-analysis.json"
+  ],
+  "locked_rules": [
+    "Runtime metrics, crash counts, unique-crash counts, coverage, and memory results are PENDING_RUNTIME or NOT_OBSERVED unless backed by collected artifacts.",
+    "NOT_OBSERVED is not zero crash, zero coverage, or pass.",
+    "Merged corpus is 55 files: 8 seed + 47 generated; generated files are not seed records.",
+    "S2.5 is source-grounded RCA with NO_VERIFIED_CRASH, not a verified runtime crash RCA.",
+    "The thumbnail source wording uses draw.multiline_text(...), not ImageDraw.Draw.text."
+  ],
+  "source_checks": {
+    "parser_parse": "src/paperless/parsers/text.py:164-187",
+    "parser_thumbnail": "src/paperless/parsers/text.py:227-263",
+    "decode_and_nul_handling": "src/paperless/parsers/utils.py:196-233",
+    "expected_import_precedence": "paperless_text.parsers.TextDocumentParser, then paperless.parsers.text.TextDocumentParser"
+  },
+  "locked_input_sha256": {
+    "docs/06_Phan_G_Ket_Qua_Metrics_Crash_RCA.md": "cd1d61d9e25cde158a8f01cd0c6b593a0ac2187198a97326f18517b093f983a6",
+    "tests/fuzzing/artifacts/baseline-manifest.json": "fcf6f94da0c19b27d6144cfd826dbbc5f40f2b26e5b65fe044a4cbc056d648b1",
+    "tests/fuzzing/artifacts/s1-2-corpus-audit.json": "3dd2dd5fd60d66663f6cb699542dc95d55134016a3728b6a865498a27ec331e5",
+    "tests/fuzzing/artifacts/s1-3-static-evidence.json": "30c32fe4e140afe88fac5421b6f3e3ace246c13f1d7c65994148244882db3125",
+    "tests/fuzzing/artifacts/s1-4-verification.json": "556cec70d0af31cc4c314f440f5818dd658ac89e97e1b06c996d1f576c5b46a7",
+    "tests/fuzzing/artifacts/s1-5-sprint-review.json": "effdf77c2351e24f4e5fa3c4af85b5b19fbd3a118ae3e9bcf0d7b42b2c3d4b54",
+    "tests/fuzzing/artifacts/s2-1-sprint-planning-overnight-run-2.json": "729997af69d7fab1a70b6fdb9f4418e9c58e24a141324b5f108d288ad3a9e0ad",
+    "tests/fuzzing/artifacts/s2-2-campaign-metrics-schema.json": "617bc50f90d95cd4f27956429582428d0ae4a28ae1c820698beb983ddd532bd0",
+    "tests/fuzzing/artifacts/s2-3-crash-triage.json": "22a0cab6c657ecc0aa6c7ac915d3a8c0e886c84096ebac4d2fade201c0e8fe5e",
+    "tests/fuzzing/artifacts/s2-4-minimize-or-coverage.json": "6454b4007b9f8c1e8d9b987704afd100a545762faa27d099f828e002b08cd058",
+    "tests/fuzzing/artifacts/s2-5-root-cause-analysis.json": "5c2e634509a636889511f3946a0e55983492ed93bd02da5bae2947411f31f43c"
+  },
+  "verification_commands": [
+    "python -c \"import json, pathlib; [json.loads(p.read_text(encoding='utf-8')) for p in pathlib.Path('tests/fuzzing/artifacts').glob('*.json')]\"",
+    "python -c \"from pathlib import Path; s=Path('docs/06_Phan_G_Ket_Qua_Metrics_Crash_RCA.md').read_text(encoding='utf-8'); assert 'draw.multiline_text' in s and 'ImageDraw.Draw.text' not in s\"",
+    "python -c \"from pathlib import Path; s=Path('docs/06_Phan_G_Ket_Qua_Metrics_Crash_RCA.md').read_text(encoding='utf-8'); assert all(x in s for x in ['s2-1-sprint-planning-overnight-run-2.json','s2-2-campaign-metrics-schema.json','s2-3-crash-triage.json','s2-4-minimize-or-coverage.json','s2-5-root-cause-analysis.json'])\"",
+    "git diff --check"
+  ],
+  "runtime_not_run": [
+    "Docker-dependent campaign",
+    "long fuzzing campaign",
+    "crash reproduction",
+    "coverage collection"
+  ]
+}
