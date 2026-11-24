@@ -1,82 +1,107 @@
+"""
+Fuzz Target cho TextDocumentParser — Paperless-ngx
+Nhóm 10 | Môn Kiểm thử Phần mềm | KTPM R08-K09
+
+Hỗ trợ cả môi trường Docker v2.12.1 (paperless_text.parsers)
+và cấu trúc codebase mới (paperless.parsers.text).
+"""
+
 import sys
 import os
 import tempfile
 from pathlib import Path
 
+# Thêm đường dẫn src vào sys.path để luôn tìm thấy module của Paperless
+_SRC_PATHS = [
+    "/usr/src/paperless/src",
+    str(Path(__file__).resolve().parents[2] / "src"),
+]
+for p in _SRC_PATHS:
+    if os.path.exists(p) and p not in sys.path:
+        sys.path.insert(0, p)
+
 import atheris
 
-# Thiết lập môi trường Django cho Paperless-ngx để tránh lỗi khi load `django.conf.settings`
+# Thiết lập Django settings trước khi import bất kỳ module nào của Paperless
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "paperless.settings")
 try:
     import django
     django.setup()
 except Exception:
-    pass  # Bỏ qua nếu môi trường fuzz đã setup sẵn
+    pass
 
-# Import TextDocumentParser và ParseError theo đúng yêu cầu
-from paperless.parsers.text import TextDocumentParser
-try:
-    from documents.parsers import ParseError
-except ImportError:
-    from paperless.parsers import ParseError
+# Sử dụng instrument_imports có phạm vi giới hạn để tránh instrument toàn bộ thư viện ngoài
+with atheris.instrument_imports(include=["paperless_text", "paperless.parsers", "documents"]):
+    try:
+        from paperless_text.parsers import TextDocumentParser
+    except ImportError:
+        from paperless.parsers.text import TextDocumentParser
 
-def TestOneInput(data: bytes):
+    try:
+        from documents.parsers import ParseError
+    except ImportError:
+        from paperless.parsers import ParseError
+
+
+def TestOneInput(data: bytes) -> None:
     """
     Hàm entrypoint cho Atheris Fuzzer.
-    Sẽ được gọi lặp lại hàng triệu lần với các input `data` ngẫu nhiên/đột biến.
+    Được gọi lặp lại với các input bytes ngẫu nhiên/đột biến.
     """
-    # Nếu dữ liệu trống, không cần tiếp tục xử lý
+    # Bỏ qua input rỗng
     if len(data) < 1:
         return
 
-    # Sử dụng tempfile để tạo file tạm trên đĩa
-    # delete=False để đảm bảo ta có thể truyền Path chính xác vào parser
+    # Ghi bytes ra file tạm để truyền vào parser (parser nhận đường dẫn Path)
     fd, temp_path = tempfile.mkstemp(suffix=".txt")
 
     try:
-        # Ghi dữ liệu fuzz (bytes) ra file
         os.write(fd, data)
         os.close(fd)
 
-        # Sử dụng Context Manager để khởi tạo và auto-cleanup các resource bên trong parser
-        with TextDocumentParser() as parser:
-            # Gọi phương thức parse với đường dẫn tới file tạm
-            parser.parse(
-                document_path=Path(temp_path),
-                mime_type="text/plain",
-                produce_archive=False
-            )
+        # Kiểm tra parser hỗ trợ context manager hay cleanup() truyền thống
+        if hasattr(TextDocumentParser, "__enter__"):
+            with TextDocumentParser() as parser:
+                parser.parse(
+                    document_path=Path(temp_path),
+                    mime_type="text/plain",
+                    produce_archive=False,
+                )
+                parser.get_text()
+                parser.get_thumbnail(
+                    document_path=Path(temp_path),
+                    mime_type="text/plain",
+                )
+        else:
+            parser = TextDocumentParser(logging_group=None)
+            try:
+                parser.parse(
+                    document_path=Path(temp_path),
+                    mime_type="text/plain",
+                )
+                parser.get_text()
+                parser.get_thumbnail(
+                    document_path=Path(temp_path),
+                    mime_type="text/plain",
+                )
+            finally:
+                parser.cleanup()
 
-            # Fuzz thêm các logic trích xuất text
-            parser.get_text()
-
-            # Fuzz logic tạo thumbnail
-            parser.get_thumbnail(
-                document_path=Path(temp_path),
-                mime_type="text/plain"
-            )
-
-    except (ParseError, UnicodeDecodeError, ValueError):
-        # Đây là các lỗi xử lý file không hợp lệ (Expected Exceptions).
-        # Catch và return sớm để fuzzer tiếp tục sinh test case mới.
+    except (ParseError, UnicodeDecodeError, ValueError, OSError):
+        # Các lỗi xử lý file hợp lệ (Expected Exceptions) — bỏ qua để tiếp tục fuzzing
         pass
 
-    # KHÔNG CATCH các Unhandled Exception/Crash nghiêm trọng:
-    # MemoryError, RecursionError, IndexError, AttributeError, ZeroDivisionError...
-    # Để Atheris ghi nhận và báo cáo lỗi (Crash report).
+    # KHÔNG CATCH các ngoại lệ nghiêm trọng: MemoryError, RecursionError,
+    # AttributeError, IndexError, ZeroDivisionError... để Atheris ghi nhận crash
 
     finally:
         # Bắt buộc xóa file tạm để không gây tràn ổ đĩa khi fuzzing liên tục
-        if os.path.exists(temp_path):
+        try:
             os.unlink(temp_path)
+        except OSError:
+            pass
 
 
 if __name__ == "__main__":
-    # Instrument tất cả các thư viện và module đã import để đo lường coverage
-    atheris.instrument_all()
-
-    # Cấu hình Atheris Fuzzer với hàm entrypoint TestOneInput
     atheris.Setup(sys.argv, TestOneInput)
-
-    # Khởi chạy quá trình Fuzzing
     atheris.Fuzz()
