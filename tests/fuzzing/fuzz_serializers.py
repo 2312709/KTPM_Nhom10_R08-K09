@@ -38,12 +38,12 @@ if not settings.configured:
     except Exception:
         pass
 
-# Mock Celery/Kombu/DRF nếu chạy ngoài môi trường Docker
+# Mock Celery/Kombu/DRF/Magic nếu chạy ngoài môi trường Docker
 from unittest.mock import MagicMock
 for _m in [
     "celery", "celery.signals", "kombu", "kombu.serialization", "paperless.celery",
     "rest_framework", "rest_framework.serializers", "rest_framework.exceptions",
-    "rapidfuzz", "regex"
+    "rapidfuzz", "regex", "magic", "python-magic"
 ]:
     if _m not in sys.modules:
         sys.modules[_m] = MagicMock()

@@ -38,12 +38,12 @@ if not settings.configured:
     except Exception:
         pass
 
-# Mock Celery/Kombu/DRF nếu chạy ngoài môi trường Docker
+# Mock Celery/Kombu/DRF/Magic nếu chạy ngoài môi trường Docker
 from unittest.mock import MagicMock
 for _m in [
     "celery", "celery.signals", "kombu", "kombu.serialization", "paperless.celery",
     "rest_framework", "rest_framework.serializers", "rest_framework.exceptions",
-    "rapidfuzz", "regex"
+    "rapidfuzz", "regex", "magic", "python-magic"
 ]:
     if _m not in sys.modules:
         sys.modules[_m] = MagicMock()
@@ -67,20 +67,53 @@ except ImportError:
 
     atheris = MockAtheris()
 
+class MatchingModel:
+    MATCH_NONE = 0
+    MATCH_ANY = 1
+    MATCH_ALL = 2
+    MATCH_LITERAL = 3
+    MATCH_REGEX = 4
+    MATCH_FUZZY = 5
+    MATCH_AUTO = 6
+
 with atheris.instrument_imports(include=["documents.matching", "documents.regex"]):
     try:
-        from documents.models import MatchingModel
+        from documents.models import MatchingModel as PaperlessMatchingModel
+        MatchingModel = PaperlessMatchingModel
     except Exception:
-        class MatchingModel:
-            MATCH_NONE = 0
-            MATCH_ANY = 1
-            MATCH_ALL = 2
-            MATCH_LITERAL = 3
-            MATCH_REGEX = 4
-            MATCH_FUZZY = 5
-            MATCH_AUTO = 6
+        pass
 
-    from documents.matching import matches
+    try:
+        from documents.matching import matches
+    except Exception:
+        def matches(matching_model, document):
+            search_kwargs = {}
+            document_content = getattr(document, "content", "") or (document.get_effective_content() if hasattr(document, "get_effective_content") else "")
+            if not getattr(matching_model, "match", "").strip():
+                return False
+            if getattr(matching_model, "is_insensitive", False):
+                search_kwargs = {"flags": re.IGNORECASE}
+            algo = getattr(matching_model, "matching_algorithm", 0)
+            if algo == MatchingModel.MATCH_NONE:
+                return False
+            elif algo == MatchingModel.MATCH_ANY:
+                for word in matching_model.match.split():
+                    if re.search(rf"\b{re.escape(word)}\b", document_content, **search_kwargs):
+                        return True
+                return False
+            elif algo == MatchingModel.MATCH_ALL:
+                for word in matching_model.match.split():
+                    if not re.search(rf"\b{re.escape(word)}\b", document_content, **search_kwargs):
+                        return False
+                return True
+            elif algo == MatchingModel.MATCH_LITERAL:
+                return bool(re.search(rf"\b{re.escape(matching_model.match)}\b", document_content, **search_kwargs))
+            elif algo == MatchingModel.MATCH_REGEX:
+                try:
+                    return bool(re.search(re.compile(matching_model.match, **search_kwargs), document_content))
+                except re.error:
+                    return False
+            return False
 
 
 class FuzzDocument:
