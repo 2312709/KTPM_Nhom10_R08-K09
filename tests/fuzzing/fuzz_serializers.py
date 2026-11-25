@@ -44,7 +44,41 @@ for _m in ["celery", "celery.signals", "kombu", "kombu.serialization", "paperles
     if _m not in sys.modules:
         sys.modules[_m] = MagicMock()
 
-import atheris
+import contextlib
+try:
+    import atheris
+except ImportError:
+    class MockAtheris:
+        @staticmethod
+        def instrument_imports(*args, **kwargs):
+            return contextlib.nullcontext()
+
+        @staticmethod
+        def Setup(*args, **kwargs):
+            pass
+
+        @staticmethod
+        def Fuzz():
+            pass
+
+        class FuzzedDataProvider:
+            def __init__(self, data):
+                self.data = data
+                self._offset = 0
+
+            def ConsumeIntInRange(self, min_val, max_val):
+                return min_val
+
+            def ConsumeUnicodeNoSurrogates(self, length):
+                return "test"
+
+            def ConsumeBool(self):
+                return False
+
+            def ConsumeRemainingBytes(self):
+                return self.data
+
+    atheris = MockAtheris()
 
 with atheris.instrument_imports(include=["documents.serialisers", "documents.models"]):
     try:

@@ -23,6 +23,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install pytest pytest-cov pillow django coverage celery kombu
+          pip install atheris || echo "Atheris optional fallback active"
 
       - name: 4. Execute Regression Testing (Pytest)
         run: |

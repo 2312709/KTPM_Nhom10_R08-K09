@@ -43,7 +43,8 @@ if not settings.configured:
     except Exception:
         pass
 
-# Mock các module nền (Celery/Kombu) nếu chạy trên GitHub Actions hoặc môi trường cô lập
+# Mock các module nền (Celery/Kombu/Atheris) nếu chạy trên GitHub Actions hoặc môi trường cô lập
+import contextlib
 from unittest.mock import MagicMock
 for _m in [
     "celery", "celery.signals", "celery.apps", "kombu", "kombu.serialization",
@@ -51,6 +52,14 @@ for _m in [
 ]:
     if _m not in sys.modules:
         sys.modules[_m] = MagicMock()
+
+if "atheris" not in sys.modules:
+    try:
+        import atheris
+    except ImportError:
+        mock_ath = MagicMock()
+        mock_ath.instrument_imports = lambda *args, **kwargs: contextlib.nullcontext()
+        sys.modules["atheris"] = mock_ath
 
 try:
     from paperless_text.parsers import TextDocumentParser

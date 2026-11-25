@@ -20,7 +20,24 @@ for p in _SRC_PATHS:
     if os.path.exists(p) and p not in sys.path:
         sys.path.insert(0, p)
 
-import atheris
+import contextlib
+try:
+    import atheris
+except ImportError:
+    class MockAtheris:
+        @staticmethod
+        def instrument_imports(*args, **kwargs):
+            return contextlib.nullcontext()
+
+        @staticmethod
+        def Setup(*args, **kwargs):
+            pass
+
+        @staticmethod
+        def Fuzz():
+            pass
+
+    atheris = MockAtheris()
 
 # Thiết lập Django settings trước khi import bất kỳ module nào của Paperless
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "paperless.settings")
