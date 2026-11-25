@@ -43,12 +43,14 @@ if not settings.configured:
     except Exception:
         pass
 
-# Mock các module nền (Celery/Kombu/Atheris) nếu chạy trên GitHub Actions hoặc môi trường cô lập
+# Mock các module nền (Celery/Kombu/Atheris/DRF) nếu chạy trên GitHub Actions hoặc môi trường cô lập
 import contextlib
 from unittest.mock import MagicMock
 for _m in [
     "celery", "celery.signals", "celery.apps", "kombu", "kombu.serialization",
-    "paperless.celery", "documents.signals", "auditlog", "auditlog.context"
+    "paperless.celery", "documents.signals", "auditlog", "auditlog.context",
+    "rest_framework", "rest_framework.serializers", "rest_framework.exceptions",
+    "rapidfuzz", "regex"
 ]:
     if _m not in sys.modules:
         sys.modules[_m] = MagicMock()
