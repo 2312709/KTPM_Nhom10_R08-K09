@@ -104,3 +104,43 @@ Khi Fuzzer phát hiện ra lỗi (Crash, Exception, Memory Leak):
 4. **Ghi nhận Issue:** Tạo issue kỹ thuật mô tả Commit SHA, call stack, mức độ nghiêm trọng (Severity) và tệp minimized.
 5. **Đưa vào Bộ Kiểm thử Hồi quy:** Tệp crash rút gọn được tự động đưa vào `tests/fuzzing/minimized_inputs/` và xác nhận bởi `tests/fuzzing/test_regression.py`.
 6. **Xác minh qua CI/CD Pipeline:** Tự động xác minh trên GitHub Actions workflow (`.github/workflows/ci-fuzzing.yml`).
+
+---
+
+## 7. Mở Rộng Target Fuzzing (Pivot Targets) & Dictionary Fuzzing
+
+### 7.1. Chạy Fuzzing trên các Pivot Targets
+
+1. **Fuzzing Logic Phân loại Tài liệu (`fuzz_matching.py`):**
+   ```bash
+   python3 tests/fuzzing/fuzz_matching.py tests/fuzzing/corpus/ -dict=tests/fuzzing/dictionaries/text.dict -runs=1000
+   ```
+
+2. **Fuzzing REST API & Serializers (`fuzz_serializers.py`):**
+   ```bash
+   python3 tests/fuzzing/fuzz_serializers.py tests/fuzzing/corpus/ -dict=tests/fuzzing/dictionaries/json_api.dict -runs=1000
+   ```
+
+3. **Fuzzing Metadata & Exif Parser (`fuzz_metadata.py`):**
+   ```bash
+   python3 tests/fuzzing/fuzz_metadata.py tests/fuzzing/corpus/ -dict=tests/fuzzing/dictionaries/png.dict -runs=1000
+   ```
+
+### 7.2. Bộ Từ Điển Cấu Trúc (Dictionaries)
+Các tệp từ điển được lưu tại `tests/fuzzing/dictionaries/`:
+- `text.dict`: Định dạng văn bản thô, BOM và chuỗi điều khiển.
+- `pdf.dict`: Magic bytes và cấu trúc PDF header/xref/stream.
+- `png.dict`: Headers và chunks chuẩn PNG/EXIF.
+- `json_api.dict`: Schema khóa và kiểu dữ liệu JSON của Django REST Framework.
+
+---
+
+## 8. Báo Cáo Đo Lường Code Coverage (Coverage Report)
+
+- **Mở nhanh báo cáo trực quan:** Mở tệp [`coverage.html`](../../coverage.html) hoặc [`docs/coverage_html/index.html`](../../docs/coverage_html/index.html) trực tiếp trên bất kỳ trình duyệt nào.
+- **Tạo lại báo cáo Coverage mới trong Docker:**
+  ```bash
+  docker compose exec webserver bash -c "coverage run --source=/usr/src/paperless/src/documents,/usr/src/paperless/src/paperless_text -m pytest /usr/src/paperless/tests/fuzzing/test_regression.py && coverage html -d /usr/src/paperless/docs/coverage_html"
+  docker cp paperless-webserver:/usr/src/paperless/docs/coverage_html docs/
+  ```
+

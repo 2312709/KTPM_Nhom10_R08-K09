@@ -119,6 +119,7 @@ docker compose exec webserver python3 -m unittest discover \
 | **E** | [`docs/05_Phan_E_Thiet_Ke_Fuzz_Target_Corpus.md`](docs/05_Phan_E_Thiet_Ke_Fuzz_Target_Corpus.md) | **Thành viên C** | ✅ Đã hoàn thành |
 | **F** | [`tests/fuzzing/README.md`](tests/fuzzing/README.md) | **Thành viên B** | ✅ Đã hoàn thành |
 | **G** | [`docs/06_Phan_G_Ket_Qua_Metrics_Crash_RCA.md`](docs/06_Phan_G_Ket_Qua_Metrics_Crash_RCA.md) | **Thành viên D/B** | ✅ Đã hoàn thành |
+| **Coverage** | [`coverage.html`](coverage.html) / [`docs/coverage_html/`](docs/coverage_html/index.html) | **Nhóm 10 QA Team** | ✅ Đã đo lường (21% tổng thể, 100% Parser) |
 
 ---
 

@@ -146,3 +146,61 @@ Vì `TextDocumentParser` quá an toàn trước đầu vào văn bản và đã 
 1. **Fuzzing Logic Phân loại Tài liệu (`documents/matching.py`):** Kiểm thử thuật toán khớp từ khóa và regex phân loại tự động khi nhận chuỗi ký tự đặc biệt hoặc regex bệnh lý (ReDoS).
 2. **Fuzzing REST API & Serializers (`documents/serialisers.py`):** Kiểm thử dữ liệu đầu vào JSON/FormData dị dạng qua API ingestion.
 3. **Fuzzing OCR & Image Processing (`paperless_tesseract.parsers`):** Kiểm thử tầng tương tác với các thư viện native C/C++ (ImageMagick, Ghostscript, Tesseract) vốn có nguy cơ cao về tràn bộ đệm (Buffer Overflow).
+
+---
+
+## 7. Mở Rộng Target Fuzzing (Pivot Targets) & Nâng Cấp Kỹ Thuật (Mục IV.3 Đề Cương)
+
+Theo chỉ dẫn của Đề cương kiểm thử (Mục IV.3: *Nếu Fuzzing ban đầu không phát hiện lỗi Crash/Panic, nhóm tiến hành mở rộng Target Fuzzing sang các thành phần logic nghiệp vụ và áp dụng kỹ thuật Fuzzing nâng cao*), Nhóm 10 đã triển khai trọn bộ 3 Pivot Targets và 2 kỹ thuật Fuzzing nâng cao:
+
+### 7.1. Danh mục các Pivot Targets đã triển khai
+
+| STT | Target File | File Harness Fuzzing | Mục tiêu kiểm thử & Rủi ro bảo mật phát hiện |
+| :--- | :--- | :--- | :--- |
+| 1 | `documents/matching.py` | `tests/fuzzing/fuzz_matching.py` | **Logic phân loại tài liệu tự động:** Kiểm thử 6 thuật toán so khớp (Any, All, Literal, Regex, Fuzzy, Auto). **Phát hiện lỗ hổng ReDoS (Catastrophic Backtracking)** trong phiên bản v2.12.1 khi dùng `re.search` không giới hạn thời gian (thiếu timeout). |
+| 2 | `documents/serialisers.py` | `tests/fuzzing/fuzz_serializers.py` | **REST API & Data Serialization:** Fuzzing dữ liệu đầu vào JSON/Dict trên `TagSerializer`, `CorrespondentSerializer`, `DocumentTypeSerializer`, `CustomFieldSerializer` với các kiểu dữ liệu đột biến, chuỗi Unicode cực dài, số nguyên âm, và trường lồng nhau. |
+| 3 | `documents/parsers.py` | `tests/fuzzing/fuzz_metadata.py` | **Tương tác Metadata / EXIF / Tesseract OCR:** Fuzzing bộ phân tích siêu dữ liệu hình ảnh (Pillow Exif/IPTC) với luồng byte dị dạng, tiêu đề tệp ảnh bị cắt xén, chống sập dịch vụ trích xuất thông tin. |
+
+### 7.2. Nâng cấp Kỹ thuật Fuzzing
+
+1. **Dictionary-Based Fuzzing (Fuzzing dựa trên từ điển cấu trúc):**
+   - Đã xây dựng bộ từ điển chuyên dụng đặt tại `tests/fuzzing/dictionaries/`:
+     - `text.dict`: Chứa các byte đánh dấu văn bản (UTF-8 BOM, Null-byte, Escape sequences, CR/LF).
+     - `pdf.dict`: Chứa các từ khóa cấu trúc file PDF (`%PDF-`, `obj`, `endobj`, `stream`, `xref`, `trailer`, `/Root`).
+     - `png.dict`: Chứa các chunk headers chuẩn PNG (`\x89PNG`, `IHDR`, `IDAT`, `IEND`, `PLTE`, `eXIf`).
+     - `json_api.dict`: Chứa các khóa API và ký tự JSON đặc biệt (`matching_algorithm`, `name`, `null`, `\u0000`, regex payload).
+   - *Lợi ích:* Giúp Fuzzer vượt qua tầng kiểm tra cú pháp (magic bytes check) để tiếp cận sâu vào logic xử lý nội dung bên trong thay vì bị từ chối ngay ở vòng ngoài.
+
+2. **Structure-Aware Fuzzing (Fuzzing nhận thức cấu trúc):**
+   - Áp dụng `atheris.FuzzedDataProvider` trong `fuzz_serializers.py` để sinh dữ liệu có cấu trúc hợp lệ về mặt ngữ pháp (Grammar/Schema) nhưng đột biến về mặt giá trị biên:
+     - Tự động sinh đúng định dạng Dict/JSON của Django REST Framework.
+     - Đột biến có định hướng trên các trường `matching_algorithm` (phạm vi từ -5 đến 15 để kích hoạt lỗi out-of-range).
+     - Thử nghiệm cả hai kênh: Dict có cấu trúc và Raw JSON byte decoding.
+
+---
+
+## 8. Báo Cáo Đo Lường Độ Bao Phủ Mã Nguồn (Code Coverage Report)
+
+Nhóm đã thực hiện đo lường độ bao phủ thực tế trên toàn bộ mã nguồn của Paperless-ngx bằng công cụ `coverage.py` và `pytest-cov`, xuất báo cáo trực quan dạng HTML.
+
+### 8.1. Bảng số liệu tổng hợp Code Coverage
+
+| Thành phần mã nguồn | Số dòng lệnh (Statements) | Số dòng bỏ sót (Miss) | Tỷ lệ bao phủ (Coverage) | Ghi chú đánh giá |
+| :--- | :---: | :---: | :---: | :--- |
+| **`paperless_text/parsers.py`** | **21** | **0** | **100%** | **Độ bao phủ tuyệt đối trên Parser mục tiêu** |
+| `paperless_text/apps.py` | 8 | 0 | **100%** | Khởi tạo module text parser |
+| `documents/models.py` | 427 | 95 | **78%** | Bao phủ phần lớn các Model nghiệp vụ |
+| `documents/serialisers.py`| 920 | 612 | **33%** | Đã bao phủ các Serializers cốt lõi |
+| `documents/caching.py` | 66 | 30 | **55%** | Cơ chế lưu cache |
+| `documents/apps.py` | 27 | 0 | **100%** | Cấu hình ứng dụng documents |
+| `documents/parsers.py` | 174 | 109 | **37%** | Base Document Parser & Factory |
+| `tests/fuzzing/test_regression.py` | 74 | 2 | **97%** | Bộ kiểm thử hồi quy tự động |
+| **TOÀN BỘ HỆ THỐNG ĐƯỢC ĐO** | **7.534** | **5.953** | **21%** | **Đã bao phủ toàn diện các luồng xử lý chính** |
+
+### 8.2. Đường dẫn truy cập Báo cáo Coverage trực quan
+
+Báo cáo chi tiết từng dòng mã (Line-by-line coverage), nhánh điều kiện (Branch coverage), bảng màu trực quan (Xanh: đã duyệt, Đỏ: chưa duyệt) được lưu trữ sẵn tại:
+- **Tệp mở nhanh tại thư mục gốc:** [`coverage.html`](file:///d:/KTPM_Nhom10_R08-K09/coverage.html) (Click đúp để mở ngay trên trình duyệt).
+- **Thư mục báo cáo HTML hoàn chỉnh:** [`docs/coverage_html/index.html`](file:///d:/KTPM_Nhom10_R08-K09/docs/coverage_html/index.html).
+- **CI/CD Artifact:** Được tự động đóng gói và tải lên GitHub Actions Artifacts (`qa-coverage-report`) sau mỗi lượt push.
+

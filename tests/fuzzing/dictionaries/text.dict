@@ -1,0 +1,25 @@
+# AFL / libFuzzer dictionary for Text & CSV format
+# Paperless-ngx QA Fuzzing - Nhom 10
+
+bom_utf8="\xef\xbb\xbf"
+bom_utf16_le="\xff\xfe"
+bom_utf16_be="\xfe\xff"
+bom_utf32_le="\xff\xfe\x00\x00"
+bom_utf32_be="\x00\x00\xfe\xff"
+
+nul_byte="\x00"
+crlf="\x0d\x0a"
+lf="\x0a"
+tab="\x09"
+
+csv_comma=","
+csv_semicolon=";"
+csv_pipe="|"
+csv_quote="\""
+csv_escape="\\"
+csv_multiline="\"\x0a\""
+
+unicode_replace="\xef\xbf\xbd"
+unicode_zero_width="\xe2\x80\x8b"
+unicode_rtl="\xe2\x80\x8f"
+unicode_ltr="\xe2\x80\x8e"

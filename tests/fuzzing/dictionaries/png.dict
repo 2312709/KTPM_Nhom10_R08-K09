@@ -1,0 +1,25 @@
+# AFL / libFuzzer dictionary for PNG format
+# Paperless-ngx QA Fuzzing - Nhom 10
+
+header_png="\x89PNG\x0d\x0a\x1a\x0a"
+
+chunk_ihdr="IHDR"
+chunk_idat="IDAT"
+chunk_iend="IEND"
+chunk_plte="PLTE"
+chunk_trns="tRNS"
+chunk_gama="gAMA"
+chunk_chrm="cHRM"
+chunk_srgb="sRGB"
+chunk_iccp="iCCP"
+chunk_text="tEXt"
+chunk_ztxt="zTXt"
+chunk_itxt="iTXt"
+chunk_bkgd="bKGD"
+chunk_phys="pHYs"
+chunk_sbit="sBIT"
+chunk_time="tIME"
+
+ihdr_rgb="\x00\x00\x00\x0dIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x02\x00\x00\x00"
+ihdr_rgba="\x00\x00\x00\x0dIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00"
+iend_chunk="\x00\x00\x00\x00IEND\xaeB`\x82"
