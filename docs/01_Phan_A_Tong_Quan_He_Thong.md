@@ -61,7 +61,7 @@ Dựa trên cơ sở lý thuyết **Chương 1 (Giới thiệu về Kiểm thử
 ### 2.1. Chuỗi Nhân quả Lỗi trong Hệ thống (Fault → Error → Failure)
 Theo chuẩn Hệ thống tin cậy (Reliability Systems), sự cố phần mềm trong Paperless-ngx tuân theo chuỗi nhân quả 3 mắt xích:
 - **Sai sót (Human Error):** Lập trình viên hiểu nhầm đặc tả tệp PDF (ví dụ: giả định cấu trúc bảng chéo XRef luôn tuân thủ chuẩn ISO 32000-1) hoặc lập trình thiếu kiểm tra kích thước bộ đệm phân tích ảnh trong C++.
-- **Khiếm khuyết / Lỗi tĩnh (Fault / Defect):** Dòng mã nguồn khiếm khuyết trong `src/paperless/parsers/tesseract.py` thiếu khối `try...except (pikepdf.PdfError)` hoặc thiếu giới hạn kích thước phân giải ảnh trước khi nạp vào Pillow/Tesseract.
+- **Khiếm khuyết / Lỗi tĩnh (Fault / Defect):** Các giả thuyết như xử lý `pikepdf.PdfError` hoặc giới hạn kích thước ảnh chỉ được xem là rủi ro cần kiểm chứng; chưa kết luận defect nếu chưa có input, stack trace và tái hiện tương ứng.
 - **Sai lệch trạng thái (State Error):** Trong quá trình thực thi, tiến trình bóc tách tệp bị tràn bộ đệm (Buffer Overflow), rò rỉ bộ nhớ (Memory Leak), hoặc nhận đối tượng rỗng `None` thay vì đối tượng văn bản.
 - **Hỏng hóc quan sát được (Failure):** Celery Worker bị sập đột ngột (Worker Crash), tiến trình bị `SIGSEGV` (Segmentation Fault), hệ thống phản hồi HTTP 500 Internal Server Error hoặc treo vô hạn (Hung/Denial of Service).
 
@@ -213,12 +213,12 @@ Thiết lập quy trình kích hoạt tự động theo điều kiện (Trigger 
 
 ---
 
-## 4. Cấu trúc Thư mục Mã nguồn Gốc `paperless-ngx/` & Bản đồ Module
+## 4. Cấu trúc Thư mục Mã nguồn Gốc & Bản đồ Module
 
-Toàn bộ mã nguồn hệ thống được nhóm lưu trữ và phân tích trực tiếp tại thư mục **`paperless-ngx/`** (được quản lý như kho mã nguồn gốc System Under Test - SUT). Codebase được tổ chức theo kiến trúc ứng dụng Django chuẩn hóa kết hợp Frontend Single Page Application (SPA) bằng Angular:
+Toàn bộ mã nguồn hệ thống được lưu trữ và phân tích trực tiếp tại thư mục gốc repository (System Under Test - SUT). Codebase được tổ chức theo kiến trúc ứng dụng Django chuẩn hóa kết hợp Frontend Single Page Application (SPA) bằng Angular:
 
 ```text
-paperless-ngx/                 # THƯ MỤC MÃ NGUỒN GỐC CỦA HỆ THỐNG (ROOT SUT CODEBASE)
+./                             # THƯ MỤC MÃ NGUỒN GỐC CỦA HỆ THỐNG (ROOT SUT CODEBASE)
 ├── .github/                   # Cấu hình GitHub Actions CI/CD workflows
 ├── docker/                    # Kịch bản triển khai & compose templates chính thức
 │   ├── compose/               # Mẫu docker-compose (postgres, mariadb, sqlite)
@@ -257,16 +257,16 @@ paperless-ngx/                 # THƯ MỤC MÃ NGUỒN GỐC CỦA HỆ THỐNG
 └── uv.lock                    # Khóa phiên bản chi tiết của hệ sinh thái Python
 ```
 
-### Các Tệp Nguồn Trọng Tâm Trực Tiếp Phục Vụ Kiểm Thử Nằm trong `paperless-ngx/`:
-1. **`paperless-ngx/src/documents/parsers.py`:**
+### Các Tệp Nguồn Trọng Tâm Trực Tiếp Phục Vụ Kiểm Thử:
+1. **`src/documents/parsers.py`:**
    - Cung cấp lớp cơ sở trừu tượng `DocumentParser(LoggingMixin)`. Mọi parser chuyên biệt đều phải kế thừa lớp này và hiện thực các phương thức:
      - `get_thumbnail(self, path, mime_type)`
      - `parse(self, document_path, mime_type, file_name=None)`
      - `get_optimised_thumbnail(self, path, mime_type)`
    - Định nghĩa ngoại lệ `ParseError`: Đây là invariant cốt lõi của bài toán Fuzzing. Khi nạp file biến dạng vào parser, hệ thống bắt buộc phải ném ra `ParseError` có kiểm soát, tuyệt đối không được phép gây ra Segmentation Fault hoặc Unhandled Panic.
-2. **`paperless-ngx/src/paperless/parsers/tesseract.py`:**
+2. **`src/paperless/parsers/tesseract.py`:**
    - Chứa lớp `RasterAndPdfParser`, hiện thực việc giải mã PDF và ảnh raster bằng `pdf2image`, `pikepdf`, `Pillow` và gọi lệnh nhị phân `tesseract` trích xuất chữ. Đây là module mục tiêu số 1 cho chiến dịch Fuzz Testing K09.
-3. **`paperless-ngx/src/documents/consumer.py`:**
+3. **`src/documents/consumer.py`:**
    - Chứa lớp `Consumer`: Thực hiện tiếp nhận tệp, giải mã tên file, xác định MIME Type, khởi tạo parser tương ứng từ `get_parser_registry()`, gọi `parse()`, lưu tài liệu vào thư mục `media/`, tạo bản ghi trong Database và kích hoạt tín hiệu lập chỉ mục.
 
 ---

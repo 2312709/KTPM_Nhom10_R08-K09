@@ -16,7 +16,7 @@
 | **Upstream Repository** | `https://github.com/paperless-ngx/paperless-ngx.git` |
 | **Release Tag** | `v2.12.1` |
 | **Commit SHA (Tag)** | `5f416a2b3478bd06569b0fa0d27cb0bb03ef0ecb` |
-| **Commit SHA (Nhánh Nhóm)** | `84000c96a` (nhánh `nhom10-qa-fuzzing`) |
+| **Commit SHA (Nhánh Nhóm)** | `ca63c4b19` (nhánh `main`, cập nhật 25/11/2026) |
 | **Docker Image** | `ghcr.io/paperless-ngx/paperless-ngx:2.12.1` |
 | **Python** | `3.11+` |
 | **Fuzz Engine** | `atheris==2.3.0` (dựa trên LLVM libFuzzer) |
@@ -42,7 +42,11 @@ paperless-ngx/                              ← Thư mục gốc dự án (Root 
 │
 ├── tests/
 │   └── fuzzing/                            ← Mã kiểm thử Fuzzing tự động
-│       ├── fuzz_parser.py                  ← [Thành viên B] Fuzz Target Script
+│       ├── fuzz_parser.py                  ← Parser text target
+│       ├── fuzz_matching.py                ← Pivot target: matching engine
+│       ├── fuzz_serializers.py             ← Pivot target: DRF serializers
+│       ├── fuzz_metadata.py                ← Pivot target: metadata/EXIF
+│       ├── dictionaries/                   ← text/PDF/PNG/JSON dictionaries
 │       ├── README.md                       ← [Thành viên B] Hướng dẫn chạy Fuzzing (Phần F)
 │       ├── corpus/                         ← [Thành viên C] Seed Corpus ban đầu (PDF, PNG...)
 │       ├── crashes/                        ← [Sprint 2] Thư mục thu hoạch crash
@@ -93,15 +97,25 @@ docker compose exec webserver python3 manage.py createsuperuser
 
 ## 🔬 4. Chạy Kiểm thử Fuzzing
 
-### Chiến dịch Fuzzing tự động (Overnight Run)
+### Bộ fuzz target và hồi quy
 ```bash
-### Chạy bộ kiểm thử hồi quy cơ bản của Paperless-ngx
-```bash
-docker compose exec webserver python3 -m unittest discover \
-  -s /usr/src/paperless/tests -p "test_*.py"
+# Hồi quy của nhóm (4 test chức năng; chạy tại máy host hoặc CI)
+python -m pytest -c /dev/null -o addopts="" tests/fuzzing/test_regression.py -q
+
+# Parser target
+docker compose exec webserver python3 /usr/src/paperless/tests/fuzzing/fuzz_parser.py \
+  -runs=10000 -max_len=30720 /usr/src/paperless/tests/fuzzing/corpus/
+
+# Các pivot target (dùng dictionary tương ứng)
+python tests/fuzzing/fuzz_matching.py tests/fuzzing/corpus/ \
+  -dict=tests/fuzzing/dictionaries/text.dict -runs=1000
+python tests/fuzzing/fuzz_serializers.py tests/fuzzing/corpus/ \
+  -dict=tests/fuzzing/dictionaries/json_api.dict -runs=1000
+python tests/fuzzing/fuzz_metadata.py tests/fuzzing/corpus/ \
+  -dict=tests/fuzzing/dictionaries/png.dict -runs=1000
 ```
 
-> 💡 *Lưu ý:* Các lệnh chạy Fuzz Target (`fuzz_parser.py`) và nạp Seed Corpus sẽ do **Thành viên B & C** triển khai trong thư mục `tests/fuzzing/`.
+Các harness có fallback tối giản khi môi trường thiếu Atheris hoặc dependency native; fallback giúp kiểm tra import/regression, không thay thế coverage-guided fuzzing thật. Chi tiết xem [Phần F](tests/fuzzing/README.md).
 
 ---
 
@@ -119,7 +133,7 @@ docker compose exec webserver python3 -m unittest discover \
 | **E** | [`docs/05_Phan_E_Thiet_Ke_Fuzz_Target_Corpus.md`](docs/05_Phan_E_Thiet_Ke_Fuzz_Target_Corpus.md) | **Thành viên C** | ✅ Đã hoàn thành |
 | **F** | [`tests/fuzzing/README.md`](tests/fuzzing/README.md) | **Thành viên B** | ✅ Đã hoàn thành |
 | **G** | [`docs/06_Phan_G_Ket_Qua_Metrics_Crash_RCA.md`](docs/06_Phan_G_Ket_Qua_Metrics_Crash_RCA.md) | **Thành viên D/B** | ✅ Đã hoàn thành |
-| **Coverage** | [`coverage.html`](coverage.html) / [`docs/coverage_html/`](docs/coverage_html/index.html) | **Nhóm 10 QA Team** | ✅ Đã đo lường (21% tổng thể, 100% Parser) |
+| **Coverage** | [`coverage.html`](coverage.html) / [`docs/coverage_html/`](docs/coverage_html/index.html) | **Nhóm 10 QA Team** | ✅ Báo cáo HTML đã sinh; số liệu phụ thuộc test run |
 
 ---
 

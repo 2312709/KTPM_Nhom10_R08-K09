@@ -6,16 +6,26 @@
 
 ---
 
-## 1. Tổng quan Fuzz Target (`fuzz_parser.py`)
+## 1. Tổng quan các Fuzz Target
 - **Mục tiêu:** Kiểm thử độ tin cậy, an toàn bộ nhớ và khả năng xử lý ngoại lệ của `TextDocumentParser` (`paperless_text.parsers`).
 - **Cơ chế:** Coverage-guided Mutational Fuzzing sử dụng thư viện `atheris` (v2.3.0) dựa trên LLVM `libFuzzer`.
 - **Phạm vi kiểm tra:** Tự động đột biến chuỗi byte nạp vào 3 phương thức cốt lõi: `parse()`, `get_text()`, `get_thumbnail()`.
+
+Ngoài parser văn bản, repository hiện có ba pivot target:
+
+| Harness | Target | Kỹ thuật/đầu vào |
+| --- | --- | --- |
+| `fuzz_matching.py` | `documents.matching.matches` | 6 thuật toán matching, regex và Unicode |
+| `fuzz_serializers.py` | `documents.serialisers` | Structure-aware payload, `FuzzedDataProvider`, giá trị biên |
+| `fuzz_metadata.py` | metadata/EXIF của parser tài liệu | byte ảnh/PDF hỏng, kiểm tra không crash |
+
+Các harness cố gắng import Atheris và dependency native; khi thiếu, fallback chỉ phục vụ kiểm tra cô lập/regression. Muốn đo coverage-guided fuzzing cần cài Atheris thật.
 
 ---
 
 ## 2. Yêu cầu Môi trường & Dependency
 - **Runtimes & Tools:** Python 3.11+, Clang/LLVM, Docker Engine, Docker Compose v2.20+.
-- **Python Packages:** `atheris==2.3.0`, `django`, `pillow`, `pytest`.
+- **Python Packages:** `atheris==2.3.0`, `django`, `pillow`, `pytest`, `djangorestframework`, `regex`, `rapidfuzz`, `python-magic`.
 
 ---
 
@@ -113,17 +123,17 @@ Khi Fuzzer phát hiện ra lỗi (Crash, Exception, Memory Leak):
 
 1. **Fuzzing Logic Phân loại Tài liệu (`fuzz_matching.py`):**
    ```bash
-   python3 tests/fuzzing/fuzz_matching.py tests/fuzzing/corpus/ -dict=tests/fuzzing/dictionaries/text.dict -runs=1000
+   python tests/fuzzing/fuzz_matching.py tests/fuzzing/corpus/ -dict=tests/fuzzing/dictionaries/text.dict -runs=1000
    ```
 
 2. **Fuzzing REST API & Serializers (`fuzz_serializers.py`):**
    ```bash
-   python3 tests/fuzzing/fuzz_serializers.py tests/fuzzing/corpus/ -dict=tests/fuzzing/dictionaries/json_api.dict -runs=1000
+   python tests/fuzzing/fuzz_serializers.py tests/fuzzing/corpus/ -dict=tests/fuzzing/dictionaries/json_api.dict -runs=1000
    ```
 
 3. **Fuzzing Metadata & Exif Parser (`fuzz_metadata.py`):**
    ```bash
-   python3 tests/fuzzing/fuzz_metadata.py tests/fuzzing/corpus/ -dict=tests/fuzzing/dictionaries/png.dict -runs=1000
+   python tests/fuzzing/fuzz_metadata.py tests/fuzzing/corpus/ -dict=tests/fuzzing/dictionaries/png.dict -runs=1000
    ```
 
 ### 7.2. Bộ Từ Điển Cấu Trúc (Dictionaries)
@@ -132,6 +142,8 @@ Các tệp từ điển được lưu tại `tests/fuzzing/dictionaries/`:
 - `pdf.dict`: Magic bytes và cấu trúc PDF header/xref/stream.
 - `png.dict`: Headers và chunks chuẩn PNG/EXIF.
 - `json_api.dict`: Schema khóa và kiểu dữ liệu JSON của Django REST Framework.
+
+Dictionary chỉ được Atheris/libFuzzer sử dụng khi harness chạy với Atheris thật; việc file tồn tại không tự tạo ra một chiến dịch fuzz.
 
 ---
 
@@ -143,4 +155,6 @@ Các tệp từ điển được lưu tại `tests/fuzzing/dictionaries/`:
   docker compose exec webserver bash -c "coverage run --source=/usr/src/paperless/src/documents,/usr/src/paperless/src/paperless_text -m pytest /usr/src/paperless/tests/fuzzing/test_regression.py && coverage html -d /usr/src/paperless/docs/coverage_html"
   docker cp paperless-webserver:/usr/src/paperless/docs/coverage_html docs/
   ```
+
+Kết quả kiểm tra tại workspace ngày 25/11/2026: 3 test pass, 1 test fail ở ca crash cũ do nhánh tương thích của `TextDocumentParser` gọi constructor với `logging_group`, trong khi implementation hiện tại không nhận tham số này. Vì vậy chưa ghi nhận trạng thái “4/4 pass” cho đến khi test hoặc harness được sửa và chạy lại.
 

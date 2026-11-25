@@ -99,8 +99,8 @@ services:
       - ./media:/usr/src/paperless/media
       - ./consume:/usr/src/paperless/consume
       - ./export:/usr/src/paperless/export
-      # Ánh xạ trực tiếp mã nguồn gốc từ folder paperless-ngx/
-      - ./paperless-ngx/src:/usr/src/paperless/src
+      # Ánh xạ trực tiếp mã nguồn gốc từ thư mục src của repository
+      - ./src:/usr/src/paperless/src
       # Gắn thư mục kiểm thử tự động
       - ./tests:/usr/src/paperless/tests
     networks:
@@ -119,7 +119,7 @@ volumes:
 
 ## 3. Quy trình Từng bước Dựng Môi trường & Khởi tạo Dữ liệu (Step-by-Step Installation)
 
-### Bước 1: Chuẩn bị Mã nguồn Gốc `paperless-ngx/` và Cấu hình Môi trường
+### Bước 1: Chuẩn bị Mã nguồn Gốc và Cấu hình Môi trường
 Tạo và kiểm tra tệp `docker-compose.env` đảm bảo cấu hình OCR và phiên bản được khai báo chính xác:
 
 ```env
@@ -377,6 +377,10 @@ Kiểm tra cơ chế phòng vệ của các API quản trị (`/api/users/`, `/a
 ---
 
 ## 6. Hướng dẫn Giám sát & Khắc phục Sự cố (Troubleshooting Guide)
+
+### 6.1. Chạy bộ fuzz target mới
+
+Sau khi stack đã khởi động, có thể chạy hồi quy và ba pivot target theo hướng dẫn tập trung tại [`tests/fuzzing/README.md`](../tests/fuzzing/README.md). Các dependency bổ sung của CI là `djangorestframework`, `regex`, `rapidfuzz`, `python-magic` và Atheris. Nếu dependency không có, harness có fallback để kiểm tra cô lập; không dùng fallback làm bằng chứng cho coverage-guided fuzzing.
 
 | Tình huống / Lỗi | Nguyên nhân phổ biến | Lệnh kiểm tra & Cách khắc phục |
 | :--- | :--- | :--- |

@@ -147,8 +147,8 @@ classDiagram
     CeleryTasks ..> Consumer : Gọi điều phối
 ```
 
-### Module 1: `paperless-ngx/src/documents/parsers.py` (Lớp Cơ sở & Giao diện Trừu tượng)
-- **Tập tin:** [`paperless-ngx/src/documents/parsers.py`](file:///d:/KTPM/KTPM_Nhom10_R08-K09/paperless-ngx/src/documents/parsers.py)
+### Module 1: `src/documents/parsers.py` (Lớp Cơ sở & Giao diện Trừu tượng)
+- **Tập tin:** [`src/documents/parsers.py`](../src/documents/parsers.py)
 - **Các thành phần cốt lõi:**
   - `class ParseError(Exception)`: Lớp ngoại lệ chuẩn đại diện cho tất cả các lỗi xảy ra trong quá trình bóc tách tệp.
   - `class DocumentParser(LoggingMixin)`: Lớp cơ sở trừu tượng quy định hợp đồng (Contract) mà mọi bộ parser phải tuân thủ.
@@ -157,8 +157,8 @@ classDiagram
   - Khi Fuzzing nạp bất kỳ dữ liệu nhị phân ngẫu nhiên (malformed bytes) nào vào parser, hệ thống bắt buộc phải bắt được ngoại lệ và ném về `ParseError`.
   - Nếu xuất hiện ngoại lệ không mong muốn (ví dụ `UnicodeDecodeError`, `IndexError`, `ZeroDivisionError` hoặc tệ hơn là C-level `Segmentation Fault` từ thư viện C), thì đó là một lỗi tiềm ẩn (Defect/Crash) cần báo cáo.
 
-### Module 2: `paperless-ngx/src/paperless/parsers/tesseract.py` (Bộ Giải mã PDF & Ảnh Raster)
-- **Tập tin:** [`paperless-ngx/src/paperless/parsers/tesseract.py`](file:///d:/KTPM/KTPM_Nhom10_R08-K09/paperless-ngx/src/paperless/parsers/tesseract.py)
+### Module 2: `src/paperless/parsers/tesseract.py` (Bộ Giải mã PDF & Ảnh Raster)
+- **Tập tin:** [`src/paperless/parsers/tesseract.py`](../src/paperless/parsers/tesseract.py)
 - **Các thành phần cốt lõi:**
   - `class RasterAndPdfParser(DocumentParser)`: Bộ giải mã mặc định và quan trọng nhất của Paperless-ngx. Hỗ trợ các định dạng: `application/pdf`, `image/png`, `image/jpeg`, `image/tiff`, `image/webp`.
   - Thao tác tệp PDF thông qua `pikepdf` và `pdf2image` (dựa trên `pdftoppm` của Poppler).
@@ -170,8 +170,8 @@ classDiagram
     - Phân tích màu sắc hình ảnh trong `Pillow` (`Image.open()` khi gặp file ảnh có kích thước giả mạo gây Decompression Bomb).
     - Lệnh gọi Subprocess đến Tesseract khi tham số hoặc dữ liệu OCR chứa ký tự byte điều khiển (Null bytes, shell injection characters).
 
-### Module 3: `paperless-ngx/src/documents/consumer.py` (Tiến trình Tiêu thụ & Điều phối Pipeline)
-- **Tập tin:** [`paperless-ngx/src/documents/consumer.py`](file:///d:/KTPM/KTPM_Nhom10_R08-K09/paperless-ngx/src/documents/consumer.py)
+### Module 3: `src/documents/consumer.py` (Tiến trình Tiêu thụ & Điều phối Pipeline)
+- **Tập tin:** [`src/documents/consumer.py`](../src/documents/consumer.py)
 - **Các thành phần cốt lõi:**
   - `class Consumer`: Lớp chịu trách nhiệm quản lý vòng đời tiêu thụ của 1 tệp tin.
   - `pre_check_file()`: Kiểm tra quyền đọc file, tính toàn vẹn, kiểm tra tệp trùng lặp dựa trên mã băm MD5 (`Document.objects.filter(checksum=...)`).
@@ -180,16 +180,16 @@ classDiagram
 - **Ý nghĩa kiểm thử:**
   - Kiểm thử khả năng phục hồi (Resilience): Kiểm tra xem khi một file bị crash ở parser thì Consumer có dọn sạch thư mục tạm hay không, có bị rò rỉ dung lượng ổ cứng (Disk leak) hay không.
 
-### Module 4: `paperless-ngx/src/documents/tasks.py` (Điều phối Bất đồng bộ Celery)
-- **Tập tin:** [`paperless-ngx/src/documents/tasks.py`](file:///d:/KTPM/KTPM_Nhom10_R08-K09/paperless-ngx/src/documents/tasks.py)
+### Module 4: `src/documents/tasks.py` (Điều phối Bất đồng bộ Celery)
+- **Tập tin:** [`src/documents/tasks.py`](../src/documents/tasks.py)
 - **Các thành phần cốt lõi:**
   - `@shared_task def consume_file(task_id, file_path, ...)`: Tác vụ Celery chính bọc lời gọi tới `Consumer().try_consume_file()`.
   - Cơ chế bắt lỗi và ghi nhận trạng thái vào bảng `PaperlessTask`: Ghi lại lỗi dạng `FAILURE` kèm `error_traceback` để hiển thị trên UI.
 - **Ý nghĩa kiểm thử:**
   - Kiểm thử hành vi khi Worker gặp tác vụ gây treo (Hang/Timeout): Xác thực xem timeout cấu hình có ngắt được worker hay khiến toàn bộ hàng đợi bị tắc nghẽn (Denial of Service).
 
-### Module 5: `paperless-ngx/src/documents/models.py` & `paperless-ngx/src/documents/signals/handlers.py` (Tầng Bền vững & Chỉ mục)
-- **Tập tin:** [`paperless-ngx/src/documents/models.py`](file:///d:/KTPM/KTPM_Nhom10_R08-K09/paperless-ngx/src/documents/models.py)
+### Module 5: `src/documents/models.py` & `src/documents/signals/handlers.py` (Tầng Bền vững & Chỉ mục)
+- **Tập tin:** [`src/documents/models.py`](../src/documents/models.py)
 - **Các thành phần cốt lõi:**
   - Các model: `Document`, `Correspondent`, `Tag`, `DocumentType`, `StoragePath`, `CustomField`.
   - Django Signal: Khi một `Document` được `post_save`, signal handler sẽ tự động đẩy nội dung vào Whoosh Search Index.
@@ -199,6 +199,10 @@ classDiagram
 ---
 
 ## 3. Phân tích Dòng Điều khiển (Control Flow), Độ Phức tạp Chu trình McCabe & Cơ sở Hộp trắng
+
+### 3.0. Bản đồ target fuzz hiện hành
+
+Ngoài parser văn bản ban đầu, bộ kiểm thử đã bổ sung ba điểm neo độc lập: `documents.matching.matches` qua `fuzz_matching.py`, nhóm serializer trong `documents/serialisers.py` qua `fuzz_serializers.py`, và xử lý metadata/EXIF qua `fuzz_metadata.py`. Các harness dùng mock/fallback để CI chạy được trong môi trường thiếu dependency native; vì vậy cần phân biệt coverage của implementation thật với coverage của fallback khi đánh giá kết quả.
 
 Dựa trên lý thuyết **Chương 3 (Kiểm thử Hộp trắng)** và **Bài thực hành 3 (Hộp trắng)**, việc phân tích dòng điều khiển logic của module `RasterAndPdfParser.parse()` giúp đội ngũ QA định lượng chính xác độ phức tạp và thiết kế chiến lược kiểm thử.
 

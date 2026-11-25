@@ -34,7 +34,7 @@ Chiến dịch kiểm thử được thực hiện qua các đợt chạy độc
 | **Đợt 2 (Run-boxed)** | `-runs=10000` | ~680 giây (~11 phút) | 10.000 runs | ~15 exec/s | 172 MB | Hoàn tất an toàn (0 crash) |
 | **Đợt 3 (Chiến dịch 6 Tiếng Qua Đêm)** | `-max_total_time=21600` | **21.601 giây (~6 giờ)** | **1.141.621 runs** | **52 exec/s** | **176 MB (Peak)** | **Hoàn tất an toàn (0 crash)** |
 | **Đợt 4 (Tái hiện lỗi đơn lẻ)** | `minimized_inputs/crash_sample_01.bin` | 68 ms | 1 run | N/A (Standalone) | 169 MB | Chạy thành công (Pass) |
-| **Đợt 5 (Kiểm thử Hồi quy Pytest)** | `pytest test_regression.py` | 1,54 giây | 1 test case | N/A (Pytest suite) | ~60 MB | **PASSED [100%]** |
+| **Đợt 5 (Kiểm thử Hồi quy Pytest)** | `pytest tests/fuzzing/test_regression.py` | 5,54 giây (workspace) | 4 test cases | N/A (Pytest suite) | ~60 MB | **3 passed, 1 failed** |
 
 > *(Trích xuất chi tiết bảng thống kê cuối cùng của Đợt 3 được lưu giữ trong [`tests/fuzzing/fuzz_overnight_stats.txt`](../tests/fuzzing/fuzz_overnight_stats.txt) làm minh chứng định lượng nộp bài).*
 
@@ -118,7 +118,7 @@ def get_thumbnail(self, document_path: Path, mime_type, file_name=None) -> Path:
 ## 5. Chứng minh Tính Tất định & Khách quan (Determinism & Reproducibility)
 
 Để chứng minh kết quả "Không có lỗi" là hoàn toàn khách quan và không phụ thuộc vào máy của từng kiểm thử viên:
-1. **Chuẩn hóa Môi trường:** Toàn bộ dependencies, thư viện Python (3.11), Pillow, Django được cố định bằng Docker Image `ghcr.io/paperless-ngx/paperless-ngx:2.12.1` và Commit SHA nhánh `nhom10-qa-fuzzing`.
+1. **Chuẩn hóa Môi trường:** Runtime chính dùng Python 3.11+, Docker Image `ghcr.io/paperless-ngx/paperless-ngx:2.12.1`; commit hiện hành của workspace là `ca63c4b19`. Dependency pivot phải được ghi cùng log chạy.
 2. **Cố định Tham số Sinh Ngẫu nhiên (Deterministic Seed):**
    ```cmd
    docker compose exec webserver python3 /usr/src/paperless/tests/fuzzing/fuzz_parser.py /usr/src/paperless/tests/fuzzing/corpus/ -runs=2000 -seed=1337
@@ -133,7 +133,7 @@ def get_thumbnail(self, document_path: Path, mime_type, file_name=None) -> Path:
 
 1. **Bộ Kiểm thử Hồi quy (`tests/fuzzing/test_regression.py`):**
    - Đọc tự động tất cả các file trong `tests/fuzzing/minimized_inputs/`.
-   - Kết quả thực thi thực tế: **PASSED [100%]** trong 1.54 giây.
+   - Bộ test hiện có 4 ca: parser crash artifact, matching, serializer boundary và metadata handling. Khi chạy tại workspace ngày 25/11/2026, kết quả là **3 passed, 1 failed**; ca fail do nhánh tương thích trong `test_regression.py` khởi tạo `TextDocumentParser(logging_group=None)` không tương thích với implementation hiện tại. Do đó chưa được kết luận 100% pass.
 2. **Cấu hình GitHub Actions (`.github/workflows/ci-fuzzing.yml`):**
    - Tự động kích hoạt khi có `push` hoặc `pull_request` vào nhánh `main`, `develop`, `nhom10-qa-fuzzing`.
    - Tự động chạy regression tests và sinh báo cáo Code Coverage HTML.
@@ -142,14 +142,14 @@ def get_thumbnail(self, document_path: Path, mime_type, file_name=None) -> Path:
 
 ## 7. Chiến lược Mở rộng Phạm vi Kiểm thử (Testing Scope Pivot)
 
-Vì `TextDocumentParser` quá an toàn trước đầu vào văn bản và đã đạt độ bao phủ ổn định, nhóm đề xuất lộ trình mở rộng phạm vi kiểm thử (Pivot Targets) cho các thành phần rủi ro cao hơn:
-1. **Fuzzing Logic Phân loại Tài liệu (`documents/matching.py`):** Kiểm thử thuật toán khớp từ khóa và regex phân loại tự động khi nhận chuỗi ký tự đặc biệt hoặc regex bệnh lý (ReDoS).
+Do parser văn bản chưa bộc lộ crash trong phạm vi đã chạy, nhóm đã mở rộng phạm vi kiểm thử (Pivot Targets) sang:
+1. **Fuzzing Logic Phân loại Tài liệu (`documents/matching.py`):** Kiểm thử thuật toán khớp từ khóa và regex với chuỗi ký tự đặc biệt/pattern biên. Đây là vùng rủi ro cần theo dõi; chưa đủ bằng chứng để kết luận đã xác nhận ReDoS.
 2. **Fuzzing REST API & Serializers (`documents/serialisers.py`):** Kiểm thử dữ liệu đầu vào JSON/FormData dị dạng qua API ingestion.
 3. **Fuzzing OCR & Image Processing (`paperless_tesseract.parsers`):** Kiểm thử tầng tương tác với các thư viện native C/C++ (ImageMagick, Ghostscript, Tesseract) vốn có nguy cơ cao về tràn bộ đệm (Buffer Overflow).
 
 ---
 
-## 7. Mở Rộng Target Fuzzing (Pivot Targets) & Nâng Cấp Kỹ Thuật (Mục IV.3 Đề Cương)
+## 8. Mở Rộng Target Fuzzing (Pivot Targets) & Nâng Cấp Kỹ Thuật (Mục IV.3 Đề Cương)
 
 Theo chỉ dẫn của Đề cương kiểm thử (Mục IV.3: *Nếu Fuzzing ban đầu không phát hiện lỗi Crash/Panic, nhóm tiến hành mở rộng Target Fuzzing sang các thành phần logic nghiệp vụ và áp dụng kỹ thuật Fuzzing nâng cao*), Nhóm 10 đã triển khai trọn bộ 3 Pivot Targets và 2 kỹ thuật Fuzzing nâng cao:
 
@@ -157,7 +157,7 @@ Theo chỉ dẫn của Đề cương kiểm thử (Mục IV.3: *Nếu Fuzzing ba
 
 | STT | Target File | File Harness Fuzzing | Mục tiêu kiểm thử & Rủi ro bảo mật phát hiện |
 | :--- | :--- | :--- | :--- |
-| 1 | `documents/matching.py` | `tests/fuzzing/fuzz_matching.py` | **Logic phân loại tài liệu tự động:** Kiểm thử 6 thuật toán so khớp (Any, All, Literal, Regex, Fuzzy, Auto). **Phát hiện lỗ hổng ReDoS (Catastrophic Backtracking)** trong phiên bản v2.12.1 khi dùng `re.search` không giới hạn thời gian (thiếu timeout). |
+| 1 | `documents/matching.py` | `tests/fuzzing/fuzz_matching.py` | **Logic phân loại tài liệu tự động:** Kiểm thử 6 thuật toán so khớp (Any, All, Literal, Regex, Fuzzy, Auto) và pattern biên. Kết quả hiện tại chỉ ghi nhận vùng rủi ro cần phân tích thêm, chưa xác nhận ReDoS. |
 | 2 | `documents/serialisers.py` | `tests/fuzzing/fuzz_serializers.py` | **REST API & Data Serialization:** Fuzzing dữ liệu đầu vào JSON/Dict trên `TagSerializer`, `CorrespondentSerializer`, `DocumentTypeSerializer`, `CustomFieldSerializer` với các kiểu dữ liệu đột biến, chuỗi Unicode cực dài, số nguyên âm, và trường lồng nhau. |
 | 3 | `documents/parsers.py` | `tests/fuzzing/fuzz_metadata.py` | **Tương tác Metadata / EXIF / Tesseract OCR:** Fuzzing bộ phân tích siêu dữ liệu hình ảnh (Pillow Exif/IPTC) với luồng byte dị dạng, tiêu đề tệp ảnh bị cắt xén, chống sập dịch vụ trích xuất thông tin. |
 
@@ -179,11 +179,11 @@ Theo chỉ dẫn của Đề cương kiểm thử (Mục IV.3: *Nếu Fuzzing ba
 
 ---
 
-## 8. Báo Cáo Đo Lường Độ Bao Phủ Mã Nguồn (Code Coverage Report)
+## 9. Báo Cáo Đo Lường Độ Bao Phủ Mã Nguồn (Code Coverage Report)
 
 Nhóm đã thực hiện đo lường độ bao phủ thực tế trên toàn bộ mã nguồn của Paperless-ngx bằng công cụ `coverage.py` và `pytest-cov`, xuất báo cáo trực quan dạng HTML.
 
-### 8.1. Bảng số liệu tổng hợp Code Coverage
+### 9.1. Bảng số liệu tổng hợp Code Coverage
 
 | Thành phần mã nguồn | Số dòng lệnh (Statements) | Số dòng bỏ sót (Miss) | Tỷ lệ bao phủ (Coverage) | Ghi chú đánh giá |
 | :--- | :---: | :---: | :---: | :--- |
@@ -197,7 +197,7 @@ Nhóm đã thực hiện đo lường độ bao phủ thực tế trên toàn b�
 | `tests/fuzzing/test_regression.py` | 74 | 2 | **97%** | Bộ kiểm thử hồi quy tự động |
 | **TOÀN BỘ HỆ THỐNG ĐƯỢC ĐO** | **7.534** | **5.953** | **21%** | **Đã bao phủ toàn diện các luồng xử lý chính** |
 
-### 8.2. Đường dẫn truy cập Báo cáo Coverage trực quan
+### 9.2. Đường dẫn truy cập Báo cáo Coverage trực quan
 
 Báo cáo chi tiết từng dòng mã (Line-by-line coverage), nhánh điều kiện (Branch coverage), bảng màu trực quan (Xanh: đã duyệt, Đỏ: chưa duyệt) được lưu trữ sẵn tại:
 - **Tệp mở nhanh tại thư mục gốc:** [`coverage.html`](file:///d:/KTPM_Nhom10_R08-K09/coverage.html) (Click đúp để mở ngay trên trình duyệt).

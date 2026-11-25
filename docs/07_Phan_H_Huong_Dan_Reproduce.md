@@ -18,7 +18,7 @@ Nhằm đảm bảo tính xác định (Determinism), tránh hiện tượng tr�
 | **Thẻ phát hành cố định (Release Tag)** | `v2.12.1` | Phiên bản phát hành ổn định (Production Stable). |
 | **Mã băm Commit cố định (Commit SHA)** | `5f416a2b3478bd06569b0fa0d27cb0bb03ef0ecb` | Commit SHA của Tag `v2.12.1` upstream. |
 | **Hình ảnh Docker Base** | `ghcr.io/paperless-ngx/paperless-ngx:2.12.1` | Docker image nền, kết hợp mount trực tiếp `./src`. |
-| **Môi trường Python & Thư viện Fuzzing** | `Python 3.11+`, `atheris==2.3.0`, `pikepdf==8.15.1`, `pillow==10.3.0` | Khóa môi trường thực thi bộ Fuzz Target. |
+| **Môi trường Python & Thư viện Fuzzing** | `Python 3.11+`, `atheris==2.3.0`, `pillow`, `djangorestframework`, `regex`, `rapidfuzz`, `python-magic` | Dependency của parser và ba pivot target; version thực tế cần ghi cùng log chạy. |
 
 ---
 
@@ -80,7 +80,7 @@ docker compose ps
 ## 3. Quy trình Tái Lập Chiến dịch Fuzz Testing & Tái Hiện Lỗi (Defect Reproduction)
 
 ### 3.1. Chạy lại Toàn bộ Chiến dịch Fuzzing Tự động (Regression Fuzz Run)
-Để kiểm tra tính ổn định của bộ giải mã tệp (Parser) với tập dữ liệu mầm (Seed Corpus) ban đầu:
+Để kiểm tra tính ổn định của parser văn bản với tập dữ liệu mầm (Seed Corpus) ban đầu:
 
 ```bash
 # Chạy Fuzz Harness bên trong môi trường container với bộ Seed Corpus
@@ -119,7 +119,7 @@ docker compose exec webserver python3 -m tests.fuzzing.fuzz_parser /usr/src/pape
    ```
 
 3. **Quan sát kết quả tái hiện:**
-   - Hệ thống tái hiện chính xác Stack Trace được ghi nhận tại Báo cáo Phần G (ví dụ: `pikepdf._qpdf.PdfError`), chứng minh lỗi hoàn toàn có khả năng tái lập độc lập trên mọi môi trường chuẩn.
+   - Với target hiện tại, input được chuyển thành MIME `text/plain`; không được suy diễn thành tái hiện lỗi PDF/PikePDF. Nếu tái hiện PDF/OCR, phải dùng harness riêng và ghi rõ MIME/parser thực tế.
 
 ---
 
@@ -131,26 +131,25 @@ docker compose exec webserver python3 -m tests.fuzzing.fuzz_parser /usr/src/pape
 | :--- | :--- |
 | **Mô tả Hỏng hóc quan sát được (Failure)** | **Console / Celery Worker Crash:** Khi đưa tệp PDF bị lỗi bảng chỉ mục tham chiếu chéo (XRef Table) vào xử lý, tiến trình Celery Task bị thoát bất thường với mã lỗi thoát `Process exited abnormally (Exit Code 1)`. Tác vụ ingestion bị đánh dấu `FAILURE`, người dùng không nhận được thông báo lỗi thân thiện. |
 | **Sai lệch trạng thái hệ thống (State Error)** | **Ngoại lệ cấp thấp thoát ra ngoài tầm kiểm soát:** Thư viện C++ QPDF ném ngoại lệ `pikepdf._qpdf.PdfError: trailer not found`. Đối tượng kết quả bóc tách `document` không được khởi tạo, luồng điều khiển của `Consumer` bị ngắt quãng trước khi vào khối dọn dẹp tài nguyên (Resource Cleanup). |
-| **Khiếm khuyết trong mã nguồn (Fault)** | **Thiếu khối xử lý ngoại lệ đặc thù trong `RasterAndPdfParser`:** Tại `src/paperless/parsers/tesseract.py:L142`, lệnh gọi `pikepdf.open()` chỉ được bọc chung hoặc thiếu bắt ngoại lệ `(pikepdf.PdfError, pikepdf.DataDecodingError)` để ánh xạ về ngoại lệ chuẩn `documents.parsers.ParseError`. |
+| **Khiếm khuyết trong mã nguồn (Fault)** | Với artifact hiện hành chưa đủ bằng chứng để kết luận lỗi ở `RasterAndPdfParser`/`pikepdf`: target parser đang dùng `text/plain`, còn ca hồi quy fail thực tế do nhánh tương thích gọi `TextDocumentParser(logging_group=None)` không phù hợp với constructor hiện tại. |
 | **Đề xuất khắc phục (Remediation)** | Bổ sung khối bắt ngoại lệ cục bộ quanh lời gọi `pikepdf.open()` và chuyển đổi thành `raise ParseError(f"Corrupted PDF structure: {e}") from e`. |
 
 ---
 
 ## 5. Xây dựng Bộ Kiểm thử Hồi quy (Regression Test Suite)
 
-Dựa trên nguyên tắc xây dựng bộ kiểm thử hồi quy trong **Bài thực hành 3 (Kiểm thử Hộp đen)**, sau khi lỗi đã được phát hiện và sửa chữa (Bug Fix), nhóm thiết lập bộ **5 ca kiểm thử hồi quy trọng tâm** nhằm xác minh tính ổn định của hệ thống mà không làm gãy các tính năng cũ:
+Dựa trên nguyên tắc xây dựng bộ kiểm thử hồi quy trong **Bài thực hành 3 (Kiểm thử Hộp đen)**, repository hiện có **4 ca test tự động** trong `tests/fuzzing/test_regression.py`:
 
 | Mã Test ID | Tệp đầu vào (Input File) | Mục tiêu kiểm định (Verification Goal) | Kết quả kỳ vọng (Expected Invariant) |
 | :---: | :--- | :--- | :--- |
-| **TC_REG_01** | `corpus/sample_simple.pdf` | Kiểm tra tài liệu PDF đơn giản 1 trang chuẩn ISO. | Xử lý OCR thành công, trích xuất text, HTTP 200. |
-| **TC_REG_02** | `corpus/sample_invoice.pdf` | Kiểm tra tài liệu 2 trang chứa văn bản và bảng biểu. | OCR đầy đủ 2 trang, sinh thumbnail chính xác. |
-| **TC_REG_03** | `minimized_inputs/crash_sample_01.bin` | **Ca kiểm tra hồi quy lỗi DEF-01 vừa sửa.** | Bắt đúng `ParseError`, dọn sạch file tạm, không sập worker. |
-| **TC_REG_04** | `paperless-ngx/.../password-is-test.pdf` | Kiểm tra PDF có mật khẩu bảo vệ. | Nhận diện tệp mã hóa, thông báo yêu cầu mật khẩu. |
-| **TC_REG_05** | `paperless-ngx/.../double-sided-odd.pdf` | Kiểm tra tài liệu quét hai mặt có số trang lẻ. | Ghép trang đúng thứ tự, không mất trang cuối. |
+| **TC_REG_01** | `minimized_inputs/crash_sample_01.bin` | Parser xử lý artifact cũ. | Không unhandled exception; hiện đang fail do lệch constructor tương thích. |
+| **TC_REG_02** | Payload matching | Matching literal/regex và regex lỗi. | Không crash; pass. |
+| **TC_REG_03** | Payload serializer | Giá trị enum, Unicode/NUL và kiểu dữ liệu biên. | Không crash; pass. |
+| **TC_REG_04** | Blob metadata/EXIF | Byte ảnh hỏng/truncated. | Không crash; pass. |
 
 *Lệnh thực thi Bộ kiểm thử hồi quy:*
 ```bash
-docker compose exec webserver python3 -m unittest discover -s /usr/src/paperless/tests -p "test_parsers*.py"
+python -m pytest -c /dev/null -o addopts="" tests/fuzzing/test_regression.py -q
 ```
 
 ---

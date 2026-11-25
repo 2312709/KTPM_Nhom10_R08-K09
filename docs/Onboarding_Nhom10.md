@@ -6,7 +6,7 @@
 
 ## 1. Mục tiêu
 
-Tài liệu giúp thành viên mới dựng môi trường, hiểu cấu trúc dự án và biết vị trí thực hiện kiểm thử fuzz. Phạm vi fuzz hiện tại là parser văn bản `TextDocumentParser`, không phải toàn bộ pipeline PDF/OCR của Paperless-ngx.
+Tài liệu giúp thành viên mới dựng môi trường, hiểu cấu trúc dự án và biết vị trí thực hiện kiểm thử fuzz. Phạm vi hiện tại gồm parser văn bản `TextDocumentParser` và ba pivot target (matching, serializers, metadata/EXIF); vẫn không phải kiểm thử toàn bộ pipeline PDF/OCR của Paperless-ngx.
 
 ## 2. Công nghệ và yêu cầu
 
@@ -54,6 +54,10 @@ Không dùng mật khẩu mẫu trong môi trường công khai. Nếu khởi đ
 | `src/` | Backend Django và parser Paperless-ngx. |
 | `src-ui/` | Frontend Angular. |
 | `tests/fuzzing/fuzz_parser.py` | Harness Atheris gọi parser với input bytes. |
+| `tests/fuzzing/fuzz_matching.py` | Harness matching engine/regex. |
+| `tests/fuzzing/fuzz_serializers.py` | Harness serializer với payload có cấu trúc. |
+| `tests/fuzzing/fuzz_metadata.py` | Harness metadata/EXIF với byte ảnh dị dạng. |
+| `tests/fuzzing/dictionaries/` | Từ điển token cho text, PDF, PNG và JSON API. |
 | `tests/fuzzing/corpus/` | Seed ban đầu và các input corpus do fuzzer lưu. |
 | `tests/fuzzing/crashes/`, `minimized_inputs/` | Lưu crash và input rút gọn phục vụ tái hiện. |
 | `docs/` | Báo cáo và hướng dẫn của đề tài. |
@@ -70,6 +74,8 @@ docker compose exec webserver python3 /usr/src/paperless/tests/fuzzing/fuzz_pars
   -max_len=30720 \
   /usr/src/paperless/tests/fuzzing/corpus/
 ```
+
+Để chạy pivot target, xem các lệnh và dependency trong [README fuzzing](../tests/fuzzing/README.md). Nếu Atheris hoặc thư viện native không có, harness có fallback để kiểm tra import/regression; không dùng fallback để báo cáo coverage-guided fuzzing.
 
 Giới hạn này dùng để kiểm tra harness, không phải kết quả chiến dịch đầy đủ. Ghi lại commit, lệnh/tham số, log, số lượt chạy và mọi artifact. Khi thấy crash: giữ nguyên input và log, tái hiện độc lập, tối giản testcase rồi chuyển cho người phụ trách RCA. Không xóa artifact trước khi lưu bằng chứng.
 

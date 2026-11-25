@@ -3,11 +3,11 @@
 **Đề tài:** Paperless-ngx v2.12.1 × Fuzz Testing
 **Nhóm thực hiện:** Nhóm 10
 **Vai trò phụ trách:** Thành viên C – Corpus & Test Design
-**Fuzz target hiện tại:** `TextDocumentParser` (`src/paperless/parsers/text.py`)
+**Fuzz targets hiện tại:** parser văn bản, matching engine, serializers và metadata/EXIF (`tests/fuzzing/fuzz_*.py`)
 
 ## 1. Mục tiêu và giới hạn của thiết kế
 
-Phần này xác định dữ liệu đầu vào, điều kiện chạy, các bất biến cần theo dõi và danh mục seed ban đầu cho harness Atheris tại `tests/fuzzing/fuzz_parser.py`.
+Phần này xác định dữ liệu đầu vào, điều kiện chạy, các bất biến cần theo dõi và danh mục seed cho bốn harness Atheris tại `tests/fuzzing/`.
 
 Theo phân công, corpus ban đầu gồm các tệp PDF/PNG chuẩn, nhỏ hơn 30 KB. Tuy nhiên, harness hiện tại luôn ghi mỗi đầu vào thành tệp `.txt`, truyền MIME `text/plain` và gọi `TextDocumentParser`. Vì vậy, nội dung PDF/PNG trong corpus được xem là **chuỗi byte đầu vào**, không phải tài liệu được xử lý bởi PDF parser hoặc image parser. Corpus này không kiểm thử OCR, giải mã PDF hay giải mã ảnh. Muốn kiểm thử các parser tương ứng cần thay đổi phạm vi/harness và phối hợp với Thành viên B; phần này không tự ý sửa harness.
 
@@ -89,10 +89,25 @@ Ghi nhận phiên chạy riêng: thời điểm bắt đầu/kết thúc, commit
 
 **Trạng thái phiên chạy 30 phút:** Chưa ghi nhận kết quả trong tài liệu này. Cần chạy lệnh trên trong môi trường Docker và lưu kết quả quan sát; không tự điền kết luận khi chưa có bằng chứng.
 
-## 5. Tài liệu liên quan
+## 5. Pivot targets và dữ liệu cấu trúc
+
+Khi mở rộng phạm vi, nhóm dùng ba harness độc lập:
+
+| Harness | Đối tượng | Mô hình dữ liệu |
+| --- | --- | --- |
+| `fuzz_matching.py` | `documents.matching.matches` | byte đầu: thuật toán/độ nhạy; phần còn lại tách thành pattern và document content |
+| `fuzz_serializers.py` | bốn serializer: Tag, Correspondent, DocumentType, CustomField | `FuzzedDataProvider` sinh dict có cấu trúc, chuỗi Unicode và `matching_algorithm` trong `[-5, 15]`; sau đó thử raw JSON |
+| `fuzz_metadata.py` | metadata/EXIF | byte blob ảnh dị dạng, MIME và tên tệp biên |
+
+Từ điển tại `tests/fuzzing/dictionaries/` gồm `text.dict`, `pdf.dict`, `png.dict` và `json_api.dict`. Đây là token hỗ trợ mutation; không phải bằng chứng rằng parser PDF/OCR đã được chạy bởi `fuzz_parser.py`.
+
+Các pivot target có fallback thuần Python/mock để CI cô lập không chết vì thiếu Atheris, DRF, `regex`, `rapidfuzz` hoặc `python-magic`. Khi báo cáo kết quả phải ghi rõ đang chạy implementation thật hay fallback.
+
+## 6. Tài liệu liên quan
 
 - `docs/04_Phan_D_Ly_Thuyet_Fuzzing_Scope.md` – phạm vi, giả định và tiêu chí Pass/Fail.
 - `tests/fuzzing/fuzz_parser.py` – cách harness chuyển payload vào `TextDocumentParser`.
 - `tests/fuzzing/README.md` – môi trường, lệnh chạy và tham số Atheris.
 - `src/paperless/parsers/text.py`, `src/paperless/parsers/utils.py` – hành vi parser văn bản và giải mã byte.
 - `src/paperless/tests/parsers/test_text_parser.py` – kiểm thử hợp đồng parser văn bản.
+- `tests/fuzzing/fuzz_matching.py`, `fuzz_serializers.py`, `fuzz_metadata.py` – pivot harness và chiến lược sinh input.

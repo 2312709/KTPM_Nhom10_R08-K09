@@ -17,7 +17,7 @@ Dự án dùng **grey-box, coverage-guided fuzzing** với Atheris (dựa trên 
 
 Paperless-ngx tiếp nhận và xử lý tài liệu từ nhiều nguồn; dữ liệu văn bản lỗi định dạng có thể tác động tới đọc tệp, giải mã, tạo nội dung xem trước và tài nguyên tạm. Fuzzing tập trung vào parser giúp kiểm tra đầu vào biên và bất thường một cách lặp lại, đồng thời giảm phạm vi so với fuzz toàn bộ hệ thống gồm API, hàng đợi, cơ sở dữ liệu và OCR.
 
-Target được chọn là `TextDocumentParser` trong `src/paperless/parsers/text.py`, phù hợp với triển khai hiện có tại `tests/fuzzing/fuzz_parser.py`. Harness ghi bytes vào tệp tạm, gọi `parse()`, `get_text()` và `get_thumbnail()` với MIME `text/plain`; engine Atheris cung cấp vòng lặp fuzz. Đây là phép thử độ bền của parser, không đại diện cho kiểm thử đầy đủ khả năng bảo mật hay độ tin cậy của toàn bộ Paperless-ngx.
+Target ban đầu là `TextDocumentParser` trong `src/paperless/parsers/text.py`, phù hợp với `tests/fuzzing/fuzz_parser.py`. Sau đó nhóm bổ sung `fuzz_matching.py`, `fuzz_serializers.py` và `fuzz_metadata.py` làm pivot targets. Harness parser ghi bytes vào tệp tạm, gọi `parse()`, `get_text()` và `get_thumbnail()` với MIME `text/plain`; các pivot harness kiểm tra matching, serializer và metadata/EXIF. Đây là các phép thử độ bền có phạm vi giới hạn, không đại diện cho kiểm thử đầy đủ toàn bộ Paperless-ngx.
 
 ## 3. Chức năng kiểm thử, số lượng đầu vào và lý do chọn kỹ thuật
 
@@ -101,6 +101,6 @@ Kết luận Pass chỉ áp dụng cho target, corpus, cấu hình và số lư�
 
 - `docs/Khung_Bao_Cao_Tong_Ket_Master.md` — cấu trúc và yêu cầu Phần IV.
 - `docs/01_Phan_A_Tong_Quan_He_Thong.md`, `docs/02_Phan_B_Kien_Truc_He_Thong.md` — hệ thống và vị trí xử lý tài liệu.
-- `tests/fuzzing/README.md`, `tests/fuzzing/fuzz_parser.py` — công cụ, cách chạy và fuzz target.
+- `tests/fuzzing/README.md`, `tests/fuzzing/fuzz_*.py` — công cụ, cách chạy và các fuzz target.
 - `src/paperless/parsers/text.py` — hành vi `TextDocumentParser`.
 - `fuzz_testing_guide.md` — tài liệu fuzzing do người dùng cung cấp.

@@ -42,45 +42,36 @@
 - Vì sao chọn Atheris (LLVM libFuzzer binding cho Python)? Khả năng thu thập feedback mã máy C++ lẫn bytecode Python.
 
 ### Slide 7: Thiết kế Fuzz Target (Harness Architecture)
-- Cấu trúc hàm `test_one_input(data: bytes)` trong `fuzz_parser.py`.
+- Cấu trúc entrypoint `TestOneInput(data: bytes)` trong `fuzz_parser.py` và ba pivot harness: matching, serializers, metadata.
 - Định nghĩa Test Invariants (Pass/Fail criteria):
   - Pass: Phân tích cú pháp hợp lệ HOẶC ném `ParseError` an toàn.
-  - Fail: Unhandled Exception (`PdfError`), Crash tiến trình hoặc treo quá thời gian (Timeout).
+- Fail: Exception ngoài danh sách dự kiến, crash tiến trình hoặc treo quá thời gian (Timeout). Không gọi đây là `PdfError` khi target đang chạy MIME `text/plain`.
 
 ### Slide 8: Xây dựng Bộ Dữ liệu Mầm (Seed Corpus Strategy)
 - Tiêu chí lựa chọn seed: Tệp nhỏ (< 30KB), cấu trúc hợp lệ đa dạng.
-- Danh mục tệp mầm ban đầu: `sample_simple.pdf`, `sample_invoice.pdf`.
+- Corpus hiện có seed PDF/PNG và các input byte do fuzzer thu được; xem trực tiếp `tests/fuzzing/corpus/`.
 - Chiến lược đột biến (Mutation) của libFuzzer: Bit flip, byte swap, insert/delete dictionary token.
 
 ### Slide 9: Quy trình Thực thi Fuzzing & Chiến dịch Overnight Run
-- Tham số chạy Fuzzing: Max Length 1MB, Runs 36 triệu lượt, Timeout 10s.
-- Biểu đồ tiến trình phát hiện nhánh code mới (Coverage growth over time).
+- Tham số chạy Fuzzing và biểu đồ coverage phải lấy từ log campaign thực tế; cấu hình tham khảo là `-max_len=30720` và giới hạn `-runs`/`-max_total_time`.
 
 ### Slide 10: Tổng hợp Chỉ số Fuzzing (Fuzzing Metrics Dashboard)
-- Thời gian chạy: 12 giờ liên tục.
-- Tốc độ thực thi: ~850 exec/sec.
-- Tổng số lần thử: > 36 triệu ca kiểm thử.
-- Code Coverage đạt được trên module Parser: 78.4%.
+- Metrics cần báo cáo theo từng log: thời lượng, exec/sec, số lượt, coverage và artifact.
 
 ### Slide 11: Phát hiện Lỗi 1 - DEF-01: Unhandled PdfError (High Severity)
-- Mô tả lỗi: Tệp PDF có xref table dị thường làm sập Celery worker với ngoại lệ `pikepdf.PdfError`.
-- Stack trace trích xuất từ Fuzzer.
-- Tệp gây sập đã rút gọn: `tests/fuzzing/minimized_inputs/crash_sample_01.bin` (94 bytes).
+- Báo cáo artifact và stack trace chỉ sau khi xác nhận bằng harness tương ứng. `fuzz_parser.py` hiện ghi input thành `.txt`/`text/plain`, nên không được suy diễn thành crash PDF/PikePDF.
 
-### Slide 12: Phát hiện Lỗi 2 - DEF-02: Decompression Bomb / DoS (Medium Severity)
-- Mô tả lỗi: Tệp PDF khai báo hình ảnh kích thước cực lớn (65535x65535) gây tràn bộ nhớ hoặc treo giải mã.
-- Tệp gây lỗi: `tests/fuzzing/crashes/crash_sample_02.bin`.
-- Hậu quả: Gây cạn kiệt tài nguyên máy chủ OCR.
+### Slide 12: Vùng rủi ro cần kiểm chứng - Decompression Bomb / DoS
+- Không có bằng chứng trong các harness hiện tại để kết luận lỗi Decompression Bomb/DoS; nếu kiểm thử OCR/PDF được bổ sung, cần ghi MIME, target, log và artifact riêng.
 
 ### Slide 13: Phân tích Nguyên nhân Cốt lõi & Đề xuất Bản vá (RCA & Remediation)
-- Phân tích RCA cho DEF-01: Thiếu khối `try...except (pikepdf.PdfError)` bao bọc gọi hàm `pikepdf.open()`.
-- Đề xuất giải pháp khắc phục (Code Diff).
-- Phân tích RCA cho DEF-02: Cần cấu hình giới hạn tối đa kích thước ảnh trong Pillow (`Image.MAX_IMAGE_PIXELS`).
+- Phân tích RCA chỉ thực hiện cho crash đã tái hiện và có stack trace tương ứng.
+- Các vùng cần theo dõi hiện tại: tương thích constructor của `TextDocumentParser`, regex/matching, serializer boundary và metadata/EXIF.
 
 ### Slide 14: Hướng dẫn Tái lập (Reproduce) & Kiểm thử Hồi quy (Regression Suite)
 - Khóa cứng phiên bản (Pinned Commit SHA & Docker Image).
 - Giảng viên chỉ cần 3 lệnh trên máy mới để chạy tái hiện chính xác lỗi.
-- Kiểm thử hồi quy tự động xác nhận lỗi được khắc phục triệt để.
+- Kiểm thử hồi quy hiện có 4 ca; lần chạy workspace 25/11/2026 đạt 3 passed, 1 failed do lệch constructor ở ca artifact cũ.
 
 ### Slide 15: Tổng kết, Đánh giá Nhóm & Hỏi đáp (Q&A)
 - Tóm tắt kết quả đạt được qua 2 Sprint (Tuân thủ mô hình Scrum).

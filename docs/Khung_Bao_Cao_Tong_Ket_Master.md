@@ -53,19 +53,23 @@
   2. Tiêu chuẩn Xây dựng Tập dữ liệu Mầm (Seed Corpus)
   3. Danh mục Tệp tin trong Seed Corpus Ban đầu (`tests/fuzzing/corpus/`)
   4. Phân tích Không gian Đầu vào (Input Space) & Ranh giới (Boundary Analysis)
+  5. Ba Pivot Target: matching, serializers, metadata/EXIF
+  6. Dictionary-based và structure-aware fuzzing (`tests/fuzzing/dictionaries/`)
 
 ### PHẦN VI: HƯỚNG DẪN THỰC THI FUZZING (Thành viên B phụ trách)
 - *Tham chiếu chi tiết:* `tests/fuzzing/README.md`
   1. Hướng dẫn Môi trường & Lệnh Chạy Fuzzing với Atheris
   2. Cấu hình Tham số Fuzzer (Max Length, Runs, Timeout, Workers)
   3. Quản lý Bộ nhớ & Giám sát Tiến trình (Resource Monitoring)
+  4. Fallback dependency và cách phân biệt chạy Atheris thật/fallback
 
 ### PHẦN VII: KẾT QUẢ FUZZING, METRICS & PHÂN TÍCH NGUYÊN NHÂN CỐT LÕI (Thành viên D & B phụ trách)
 - *Tham chiếu chi tiết:* `docs/06_Phan_G_Ket_Qua_Metrics_Crash_RCA.md`
   1. Tổng hợp Chỉ số Đo lường Chiến dịch Fuzzing (Fuzzing Metrics)
-  2. Bảng Danh mục Lỗi Thu được (Defect & Crash Summary: DEF-01, DEF-02)
+  2. Bảng Danh mục Lỗi/Artifact được xác nhận bằng log và tái hiện
   3. Phân tích Nguyên nhân Cốt lõi (Root Cause Analysis - RCA)
   4. Đề xuất Bản vá (Patch Recommendation) & Kiểm thử Hồi quy
+  5. Trạng thái kiểm thử thực tế, giới hạn kết luận và lỗi còn tồn tại
 
 ### PHẦN VIII: HƯỚNG DẪN TÁI LẬP MÔI TRƯỜNG & ĐÓNG GÓI BẢN PHÁT HÀNH (Thành viên A phụ trách)
 - *Tham chiếu chi tiết:* `docs/07_Phan_H_Huong_Dan_Reproduce.md`
