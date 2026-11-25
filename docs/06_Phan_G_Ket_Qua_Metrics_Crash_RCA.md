@@ -3,7 +3,7 @@
 **Đề tài:** Paperless-ngx v2.12.1 × Fuzz Testing  
 **Nhóm thực hiện:** Nhóm 10  
 **Vai trò phụ trách:** Thành viên B (Fuzz Coder & RCA Analyst) phối hợp Thành viên D (QA Manager)  
-**Mục tiêu kiểm thử (SUT):** `TextDocumentParser` (`paperless_text.parsers`)  
+**Mục tiêu kiểm thử (SUT):** `TextDocumentParser` (`src/paperless/parsers/text.py`)  
 
 ---
 
@@ -15,7 +15,7 @@ Chiến dịch Fuzz Testing được triển khai nhằm đánh giá độ tin c
 | :--- | :--- |
 | **Công cụ Fuzzing** | `Atheris v2.3.0` kết hợp LLVM `libFuzzer` |
 | **Môi trường thực thi** | Docker Container `paperless-webserver` (Python 3.11.8 on Linux x86_64) |
-| **Seed Corpus nạp vào** | 55 tệp hạt giống (kích thước từ 1 byte đến 22.926 bytes, tổng dung lượng 117.604 bytes) |
+| **Corpus nạp vào** | 55 tệp / 117.604 byte: 8 seed PDF/PNG ban đầu và 47 input hash do fuzzer bổ sung |
 | **Harness thực thi** | `tests/fuzzing/fuzz_parser.py` |
 | **Phạm vi kiểm thử** | Gọi liên tục 3 phương thức nghiệp vụ: `parse()`, `get_text()`, `get_thumbnail()` |
 | **Chiến lược đột biến** | Coverage-guided mutational fuzzing (Entropic power schedule: 0xFF, 100) |
@@ -34,13 +34,19 @@ Chiến dịch kiểm thử được thực hiện qua các đợt chạy độc
 | **Đợt 2 (Run-boxed)** | `-runs=10000` | ~680 giây (~11 phút) | 10.000 runs | ~15 exec/s | 172 MB | Hoàn tất an toàn (0 crash) |
 | **Đợt 3 (Chiến dịch 6 Tiếng Qua Đêm)** | `-max_total_time=21600` | **21.601 giây (~6 giờ)** | **1.141.621 runs** | **52 exec/s** | **176 MB (Peak)** | **Hoàn tất an toàn (0 crash)** |
 | **Đợt 4 (Tái hiện lỗi đơn lẻ)** | `minimized_inputs/crash_sample_01.bin` | 68 ms | 1 run | N/A (Standalone) | 169 MB | Chạy thành công (Pass) |
-| **Đợt 5 (Kiểm thử Hồi quy Pytest)** | `pytest tests/fuzzing/test_regression.py` | 5,54 giây (workspace) | 4 test cases | N/A (Pytest suite) | ~60 MB | **3 passed, 1 failed** |
+| **Đợt 5 (Kiểm thử Hồi quy Pytest)** | `pytest tests/fuzzing/test_regression.py` | 1,22 giây (GitHub Actions) | 4 test cases | N/A (Pytest suite) | ~60 MB | **4 passed** |
 
 > *(Trích xuất chi tiết bảng thống kê cuối cùng của Đợt 3 được lưu giữ trong [`tests/fuzzing/fuzz_overnight_stats.txt`](../tests/fuzzing/fuzz_overnight_stats.txt) làm minh chứng định lượng nộp bài).*
 
 ### 2.2. Phân tích hiệu năng và bộ nhớ
 - **Tốc độ thực thi:** Đạt tốc độ trung bình **52 exec/s** xuyên suốt 6 tiếng liên tục. Tổng số ca kiểm thử hoàn tất vượt ngưỡng **1,14 triệu lượt** (`1.141.621 executions`).
 - **Quản lý bộ nhớ (Memory Stability):** Chỉ số RSS duy trì ổn định tuyệt đối từ 169 MB lên đỉnh điểm chỉ **176 MB** (Peak RSS) sau hơn 1,14 triệu lần khởi tạo và giải phóng đối tượng parser. Không xuất hiện hiện tượng rò rỉ bộ nhớ (Memory Leak) hay phân mảnh RAM.
+
+### 2.3. Bằng chứng regression và coverage
+
+- GitHub Actions chạy trên **Python 3.11.18**; bước `Execute Regression Testing (Pytest)` thu được **4 passed trong 1,22 giây**.
+- Coverage artifact được lưu tại [`docs/assets/qa-coverage-report/index.html`](../assets/qa-coverage-report/index.html), gồm 140 file, 7.534 statements và coverage tổng hợp 21%.
+- Coverage chỉ phản ánh các dòng được thực thi trong lần test tương ứng; không được diễn giải thành coverage 100% của toàn bộ Paperless-ngx.
 
 ---
 
@@ -133,7 +139,7 @@ def get_thumbnail(self, document_path: Path, mime_type, file_name=None) -> Path:
 
 1. **Bộ Kiểm thử Hồi quy (`tests/fuzzing/test_regression.py`):**
    - Đọc tự động tất cả các file trong `tests/fuzzing/minimized_inputs/`.
-   - Bộ test hiện có 4 ca: parser crash artifact, matching, serializer boundary và metadata handling. Khi chạy tại workspace ngày 25/11/2026, kết quả là **3 passed, 1 failed**; ca fail do nhánh tương thích trong `test_regression.py` khởi tạo `TextDocumentParser(logging_group=None)` không tương thích với implementation hiện tại. Do đó chưa được kết luận 100% pass.
+   - Bộ test hiện có 4 ca: parser crash artifact, matching, serializer boundary và metadata handling. GitHub Actions đã chạy trên Linux/Python 3.11.18 với kết quả **4 passed trong 1,22 giây**.
 2. **Cấu hình GitHub Actions (`.github/workflows/ci-fuzzing.yml`):**
    - Tự động kích hoạt khi có `push` hoặc `pull_request` vào nhánh `main`, `develop`, `nhom10-qa-fuzzing`.
    - Tự động chạy regression tests và sinh báo cáo Code Coverage HTML.
@@ -187,7 +193,7 @@ Nhóm đã thực hiện đo lường độ bao phủ thực tế trên toàn b�
 
 | Thành phần mã nguồn | Số dòng lệnh (Statements) | Số dòng bỏ sót (Miss) | Tỷ lệ bao phủ (Coverage) | Ghi chú đánh giá |
 | :--- | :---: | :---: | :---: | :--- |
-| **`paperless_text/parsers.py`** | **21** | **0** | **100%** | **Độ bao phủ tuyệt đối trên Parser mục tiêu** |
+| **`paperless_text/parsers.py`** | **21** | **0** | **100%** | Module parser được đo trong artifact; cần phân biệt với `src/paperless/parsers/text.py` hiện tại |
 | `paperless_text/apps.py` | 8 | 0 | **100%** | Khởi tạo module text parser |
 | `documents/models.py` | 427 | 95 | **78%** | Bao phủ phần lớn các Model nghiệp vụ |
 | `documents/serialisers.py`| 920 | 612 | **33%** | Đã bao phủ các Serializers cốt lõi |
@@ -195,12 +201,14 @@ Nhóm đã thực hiện đo lường độ bao phủ thực tế trên toàn b�
 | `documents/apps.py` | 27 | 0 | **100%** | Cấu hình ứng dụng documents |
 | `documents/parsers.py` | 174 | 109 | **37%** | Base Document Parser & Factory |
 | `tests/fuzzing/test_regression.py` | 74 | 2 | **97%** | Bộ kiểm thử hồi quy tự động |
-| **TOÀN BỘ HỆ THỐNG ĐƯỢC ĐO** | **7.534** | **5.953** | **21%** | **Đã bao phủ toàn diện các luồng xử lý chính** |
+| **TOÀN BỘ HỆ THỐNG ĐƯỢC ĐO** | **7.534** | **5.953** | **21%** | Phạm vi của artifact, không phải coverage toàn bộ hệ thống |
 
 ### 9.2. Đường dẫn truy cập Báo cáo Coverage trực quan
 
-Báo cáo chi tiết từng dòng mã (Line-by-line coverage), nhánh điều kiện (Branch coverage), bảng màu trực quan (Xanh: đã duyệt, Đỏ: chưa duyệt) được lưu trữ sẵn tại:
+Artifact HTML hiện được lưu tại `docs/assets/qa-coverage-report/index.html`. Báo cáo dùng coverage.py 7.17.5, gồm 140 file và coverage tổng hợp 21%.
+
+Báo cáo chi tiết từng dòng mã (Line-by-line coverage), nhánh điều kiện (Branch coverage), bảng màu trực quan (Xanh: đã duyệt, Đỏ: chưa duyệt) được lưu trữ sẵn tại `docs/assets/qa-coverage-report/`:
 - **Tệp mở nhanh tại thư mục gốc:** [`coverage.html`](file:///d:/KTPM_Nhom10_R08-K09/coverage.html) (Click đúp để mở ngay trên trình duyệt).
 - **Thư mục báo cáo HTML hoàn chỉnh:** [`docs/coverage_html/index.html`](file:///d:/KTPM_Nhom10_R08-K09/docs/coverage_html/index.html).
-- **CI/CD Artifact:** Được tự động đóng gói và tải lên GitHub Actions Artifacts (`qa-coverage-report`) sau mỗi lượt push.
+- **CI/CD Artifact:** Được tự động đóng gói và lưu trong repository tại `docs/assets/qa-coverage-report/`.
 

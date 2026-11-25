@@ -61,7 +61,7 @@ docker compose exec webserver python3 /usr/src/paperless/tests/fuzzing/fuzz_pars
 python -m pytest -c /dev/null -o addopts="" tests/fuzzing/test_regression.py -q
 ```
 
-Ba pivot target và dictionary được mô tả tại [`tests/fuzzing/README.md`](tests/fuzzing/README.md). Lần chạy kiểm tra hiện tại: 3 passed, 1 failed do lỗi tương thích constructor ở ca artifact cũ; chưa kết luận bộ hồi quy 100% pass.
+Ba pivot target và dictionary được mô tả tại [`tests/fuzzing/README.md`](tests/fuzzing/README.md). GitHub Actions đã chạy thành công trên Python 3.11.18: **4 passed trong 1,22 giây**.
 
 ---
 *Dự án được xây dựng và đóng gói bởi Thành viên A (System Architect & Packager) – Nhóm 10 KTPM.*

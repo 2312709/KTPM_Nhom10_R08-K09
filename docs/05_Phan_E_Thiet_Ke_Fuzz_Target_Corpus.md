@@ -64,6 +64,18 @@ Các tệp dưới đây được chọn từ fixture kiểm thử đang có tro
 
 Tổng cộng có 8 seed PDF/PNG; kích thước lớn nhất là 22.926 byte, nhỏ hơn ngưỡng 30.000 byte. Các fixture được giữ nguyên nội dung khi sao chép. Phần mở rộng giúp nhận biết định dạng seed, nhưng harness không dùng phần mở rộng đó để chọn parser.
 
+### 3.1. Thống kê corpus hiện tại
+
+Tại commit đang được rà soát, thư mục `tests/fuzzing/corpus/` có **55 file / 117.604 byte**, gồm 8 seed ban đầu và 47 input dạng hash do quá trình fuzzing bổ sung:
+
+| Nhóm dữ liệu | Số file | Tổng kích thước | Mục đích |
+| --- | ---: | ---: | --- |
+| Seed PDF/PNG | 8 | 73.301 byte | Cung cấp cấu trúc đầu vào ban đầu, mỗi file dưới 30 KB |
+| Input do fuzzer sinh | 47 | 44.303 byte | Lưu các biến thể giúp tái sử dụng đường thực thi đã khám phá |
+| **Tổng cộng** | **55** | **117.604 byte** | Corpus dùng chung cho các campaign có giới hạn kích thước phù hợp |
+
+Các file hash không có metadata tên gọi riêng; khi dùng làm bằng chứng cần ghi hash/tên file, kích thước và campaign đã sinh ra file đó. Corpus này không đồng nghĩa tất cả file được mọi harness xử lý cùng một cách.
+
 ## 4. Phân tích biên và quy trình chạy ổn định
 
 ### 4.1. Các điểm biên

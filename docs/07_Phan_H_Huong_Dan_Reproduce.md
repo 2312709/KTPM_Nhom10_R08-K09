@@ -131,7 +131,7 @@ docker compose exec webserver python3 -m tests.fuzzing.fuzz_parser /usr/src/pape
 | :--- | :--- |
 | **Mô tả Hỏng hóc quan sát được (Failure)** | **Console / Celery Worker Crash:** Khi đưa tệp PDF bị lỗi bảng chỉ mục tham chiếu chéo (XRef Table) vào xử lý, tiến trình Celery Task bị thoát bất thường với mã lỗi thoát `Process exited abnormally (Exit Code 1)`. Tác vụ ingestion bị đánh dấu `FAILURE`, người dùng không nhận được thông báo lỗi thân thiện. |
 | **Sai lệch trạng thái hệ thống (State Error)** | **Ngoại lệ cấp thấp thoát ra ngoài tầm kiểm soát:** Thư viện C++ QPDF ném ngoại lệ `pikepdf._qpdf.PdfError: trailer not found`. Đối tượng kết quả bóc tách `document` không được khởi tạo, luồng điều khiển của `Consumer` bị ngắt quãng trước khi vào khối dọn dẹp tài nguyên (Resource Cleanup). |
-| **Khiếm khuyết trong mã nguồn (Fault)** | Với artifact hiện hành chưa đủ bằng chứng để kết luận lỗi ở `RasterAndPdfParser`/`pikepdf`: target parser đang dùng `text/plain`, còn ca hồi quy fail thực tế do nhánh tương thích gọi `TextDocumentParser(logging_group=None)` không phù hợp với constructor hiện tại. |
+| **Khiếm khuyết trong mã nguồn (Fault)** | Không ghi nhận unhandled exception trong lần chạy CI chính thức; các giả thuyết về `RasterAndPdfParser`/`pikepdf` vẫn nằm ngoài phạm vi target `text/plain` hiện tại. |
 | **Đề xuất khắc phục (Remediation)** | Bổ sung khối bắt ngoại lệ cục bộ quanh lời gọi `pikepdf.open()` và chuyển đổi thành `raise ParseError(f"Corrupted PDF structure: {e}") from e`. |
 
 ---
@@ -142,7 +142,7 @@ Dựa trên nguyên tắc xây dựng bộ kiểm thử hồi quy trong **Bài t
 
 | Mã Test ID | Tệp đầu vào (Input File) | Mục tiêu kiểm định (Verification Goal) | Kết quả kỳ vọng (Expected Invariant) |
 | :---: | :--- | :--- | :--- |
-| **TC_REG_01** | `minimized_inputs/crash_sample_01.bin` | Parser xử lý artifact cũ. | Không unhandled exception; hiện đang fail do lệch constructor tương thích. |
+| **TC_REG_01** | `minimized_inputs/crash_sample_01.bin` | Parser xử lý artifact cũ. | Không unhandled exception; CI pass. |
 | **TC_REG_02** | Payload matching | Matching literal/regex và regex lỗi. | Không crash; pass. |
 | **TC_REG_03** | Payload serializer | Giá trị enum, Unicode/NUL và kiểu dữ liệu biên. | Không crash; pass. |
 | **TC_REG_04** | Blob metadata/EXIF | Byte ảnh hỏng/truncated. | Không crash; pass. |

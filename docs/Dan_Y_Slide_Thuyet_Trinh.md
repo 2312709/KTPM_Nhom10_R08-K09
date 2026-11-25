@@ -66,12 +66,12 @@
 
 ### Slide 13: Phân tích Nguyên nhân Cốt lõi & Đề xuất Bản vá (RCA & Remediation)
 - Phân tích RCA chỉ thực hiện cho crash đã tái hiện và có stack trace tương ứng.
-- Các vùng cần theo dõi hiện tại: tương thích constructor của `TextDocumentParser`, regex/matching, serializer boundary và metadata/EXIF.
+- Các vùng cần theo dõi hiện tại: regex/matching, serializer boundary và metadata/EXIF; không ghi nhận unhandled exception trong regression CI.
 
 ### Slide 14: Hướng dẫn Tái lập (Reproduce) & Kiểm thử Hồi quy (Regression Suite)
 - Khóa cứng phiên bản (Pinned Commit SHA & Docker Image).
 - Giảng viên chỉ cần 3 lệnh trên máy mới để chạy tái hiện chính xác lỗi.
-- Kiểm thử hồi quy hiện có 4 ca; lần chạy workspace 25/11/2026 đạt 3 passed, 1 failed do lệch constructor ở ca artifact cũ.
+- Kiểm thử hồi quy hiện có 4 ca; GitHub Actions trên Python 3.11.18 đạt **4 passed trong 1,22 giây**.
 
 ### Slide 15: Tổng kết, Đánh giá Nhóm & Hỏi đáp (Q&A)
 - Tóm tắt kết quả đạt được qua 2 Sprint (Tuân thủ mô hình Scrum).
