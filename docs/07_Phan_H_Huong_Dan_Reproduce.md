@@ -82,13 +82,44 @@ docker compose ps
 ### 3.1. Chạy lại Toàn bộ Chiến dịch Fuzzing Tự động (Regression Fuzz Run)
 Để kiểm tra tính ổn định của parser văn bản với tập dữ liệu mầm (Seed Corpus) ban đầu:
 
-```bash
-# Chạy Fuzz Harness bên trong môi trường container với bộ Seed Corpus
-docker compose exec webserver python3 -m tests.fuzzing.fuzz_parser /usr/src/paperless/tests/fuzzing/corpus/
+Image `webserver` trong `docker-compose.yml` là image Paperless production, không chứa thư mục
+`tests/fuzzing` và cũng không cài Atheris. Vì vậy, không dùng `docker compose exec webserver`
+để chạy fuzz target. Hãy build image fuzz từ `Dockerfile.fuzz`, sau đó mount mã nguồn vào
+container và ghi đè entrypoint của image để không khởi động Paperless/Redis.
+
+Trên PowerShell, chạy từ thư mục gốc repository:
+
+```powershell
+# Kiểm tra Docker Desktop/Docker Engine đang hoạt động
+docker info
+
+# Build image có Atheris (chỉ cần chạy lại khi Dockerfile.fuzz thay đổi)
+docker build -f Dockerfile.fuzz -t paperless-fuzz .
+
+# Chạy 1.000 lượt fuzzing; dấu ` là ký hiệu nối dòng của PowerShell
+docker run --rm -it `
+  --entrypoint python3 `
+  -v "${PWD}/tests:/usr/src/paperless/tests" `
+  -w /usr/src/paperless `
+  paperless-fuzz `
+  /usr/src/paperless/tests/fuzzing/fuzz_parser.py `
+  /usr/src/paperless/tests/fuzzing/corpus/ `
+  -runs=1000
 ```
 
+Có thể viết trên một dòng:
+
+```powershell
+docker run --rm -it --entrypoint python3 -v "${PWD}/tests:/usr/src/paperless/tests" -w /usr/src/paperless paperless-fuzz /usr/src/paperless/tests/fuzzing/fuzz_parser.py /usr/src/paperless/tests/fuzzing/corpus/ -runs=1000
+```
+
+Không dùng dấu `\` cuối lệnh trong PowerShell. Dấu `\` là ký tự thông thường và có thể
+làm sai tham số libFuzzer. Nếu image báo đang chờ Redis, kiểm tra lại tùy chọn
+`--entrypoint python3`.
+
 - **Kết quả mong đợi:** 
-  - Fuzzer thực thi với tốc độ trung bình **500 - 1.200 exec/sec**.
+  - Kết thúc với dòng dạng `Done 1000 runs in ... second(s)`.
+  - Có thể thấy các chỉ số như `cov`, `ft`, `corp`, `exec/s` và `rss`.
   - Không phát sinh crash đột ngột với các tệp chuẩn trong Corpus ban đầu.
   - Các tệp lỗi nhẹ được bộ parser bắt đúng `ParseError` và xử lý an toàn.
 
@@ -101,22 +132,60 @@ docker compose exec webserver python3 -m tests.fuzzing.fuzz_parser /usr/src/pape
    Tệp tin nằm tại: [`tests/fuzzing/minimized_inputs/crash_sample_01.bin`](file:///d:/KTPM/KTPM_Nhom10_R08-K09/tests/fuzzing/minimized_inputs/crash_sample_01.bin)
 
 2. **Thực thi lệnh kiểm tra tái hiện:**
-   ```bash
-   docker compose exec webserver python3 -c "
-   from pathlib import Path
-   from paperless.parsers.tesseract import RasterAndPdfParser
 
-   crash_file = Path('/usr/src/paperless/tests/fuzzing/minimized_inputs/crash_sample_01.bin')
-   parser = RasterAndPdfParser(logging_group='fuzz.reproduce')
-   print('--> Nạp tệp gây sập vào parser...')
-   try:
-       parser.parse(crash_file, 'application/pdf')
-   except Exception as e:
-       print('--> Bắt được ngoại lệ:', type(e), e)
-       import traceback
-       traceback.print_exc()
-   "
-   ```
+Target hiện tại là `fuzz_parser.py` và xử lý input dưới dạng `text/plain`. Không dùng
+`$reproduceScript`, `RasterAndPdfParser`, `PYTHONPATH=/workspace/src` hoặc mount toàn bộ
+repository vào image. Các lệnh dưới đây chạy độc lập, không cần Redis hay `PAPERLESS_SECRET_KEY`.
+
+Build image:
+
+```powershell
+docker build --no-cache -f Dockerfile.fuzz -t paperless-fuzz .
+```
+
+Chạy tái hiện một input:
+
+```powershell
+docker run --rm -it --entrypoint python3 -v "${PWD}/tests:/usr/src/paperless/tests" -w /usr/src/paperless paperless-fuzz /usr/src/paperless/tests/fuzzing/fuzz_parser.py /usr/src/paperless/tests/fuzzing/minimized_inputs/crash_sample_01.bin -runs=1000
+```
+
+Kết quả hợp lệ là lệnh kết thúc mà không có traceback không được xử lý. Nếu muốn chạy
+toàn bộ corpus, thay đường dẫn input cuối bằng:
+
+```powershell
+/usr/src/paperless/tests/fuzzing/corpus/ -runs=1000
+```
+```powershell
+# Tạo secret dùng riêng cho container tái hiện cục bộ
+> **Legacy block — không thực hiện:** phần dưới đây chỉ được giữ lại để tham chiếu lịch sử.
+> Hãy dùng lệnh Docker ở trên; lệnh đó là quy trình tái lập được hỗ trợ.
+
+$fuzzSecret = python -c "import secrets; print(secrets.token_urlsafe(64))"
+
+$reproduceScript = @'
+import os
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'paperless.settings')
+
+import django
+django.setup()
+
+from pathlib import Path
+from paperless.parsers.tesseract import RasterAndPdfParser
+
+crash_file = Path('/workspace/tests/fuzzing/minimized_inputs/crash_sample_01.bin')
+parser = RasterAndPdfParser(logging_group='fuzz.reproduce')
+print('--> Nạp tệp gây sập vào parser...')
+try:
+    parser.parse(crash_file, 'application/pdf')
+except Exception as e:
+    print('--> Bắt được ngoại lệ:', type(e), e)
+    import traceback
+    traceback.print_exc()
+'@
+
+# Chạy đúng target fuzzing; không mount src/ của repository vào image Paperless 2.12.1.
+docker run --rm -it --entrypoint python3 -v "${PWD}/tests:/usr/src/paperless/tests" -w /usr/src/paperless paperless-fuzz /usr/src/paperless/tests/fuzzing/fuzz_parser.py /usr/src/paperless/tests/fuzzing/minimized_inputs/crash_sample_01.bin -runs=1
+```
 
 3. **Quan sát kết quả tái hiện:**
    - Với target hiện tại, input được chuyển thành MIME `text/plain`; không được suy diễn thành tái hiện lỗi PDF/PikePDF. Nếu tái hiện PDF/OCR, phải dùng harness riêng và ghi rõ MIME/parser thực tế.

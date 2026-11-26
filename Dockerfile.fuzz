@@ -1,4 +1,6 @@
 FROM ghcr.io/paperless-ngx/paperless-ngx:2.12.1
 
 # Cài đặt bổ sung các thư viện phụ thuộc cho Fuzzing
-RUN pip install --no-cache-dir drf-spectacular atheris==2.3.0
+RUN pip install --no-cache-dir atheris==2.3.0
+
+# Dùng Clang có libFuzzer và hỗ trợ C++11/14 để build Atheris.
