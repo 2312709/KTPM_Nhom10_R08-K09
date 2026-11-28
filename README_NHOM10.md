@@ -2,7 +2,7 @@
 **Khoa Công nghệ Thông tin – Trường Đại học Đà Lạt**  
 **Môn học:** Kiểm thử Phần mềm (Software Testing)  
 **Giảng viên hướng dẫn:** ThS. Nguyễn Thế Lâm  
-**Nhóm thực hiện:** Nhóm 10 | **Nhánh làm việc:** `nhom10-qa-fuzzing`  
+**Nhóm thực hiện:** Nhóm 10 | **Nhánh làm việc:** `main`  
 
 > 🔔 **Đây là thư mục gốc duy nhất (Root SUT) của toàn bộ dự án kiểm thử.**  
 > Tất cả tài liệu báo cáo, mã kiểm thử, cấu hình Docker và corpus đều nằm trong thư mục này.

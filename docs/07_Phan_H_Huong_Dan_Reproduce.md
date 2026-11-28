@@ -14,7 +14,7 @@ Nhằm đảm bảo tính xác định (Determinism), tránh hiện tượng tr�
 | Thông số / Thuộc tính | Giá trị Khóa cứng (Pinned Values) | Ghi chú & Mục đích |
 | :--- | :--- | :--- |
 | **Kho mã nguồn gốc (Upstream Repo)** | `https://github.com/paperless-ngx/paperless-ngx.git` | Mã nguồn Paperless-ngx chính thức (Tag `v2.12.1`). |
-| **Kho mã nguồn kiểm thử của Nhóm 10** | `https://github.com/2312709/KTPM_Nhom10_R08-K09.git` | Branch: `nhom10-qa-fuzzing` (Chứa toàn bộ mã nguồn, Docker, docs A-H, tests/fuzzing). |
+| **Kho mã nguồn kiểm thử của Nhóm 10** | `https://github.com/2312709/KTPM_Nhom10_R08-K09.git` | Branch: `main` (Chứa toàn bộ mã nguồn, Docker, docs A-H, tests/fuzzing). |
 | **Thẻ phát hành cố định (Release Tag)** | `v2.12.1` | Phiên bản phát hành ổn định (Production Stable). |
 | **Mã băm Commit cố định (Commit SHA)** | `5f416a2b3478bd06569b0fa0d27cb0bb03ef0ecb` | Commit SHA của Tag `v2.12.1` upstream. |
 | **Hình ảnh Docker Base** | `ghcr.io/paperless-ngx/paperless-ngx:2.12.1` | Docker image nền, kết hợp mount trực tiếp `./src`. |
@@ -28,7 +28,7 @@ Tài liệu này được thiết kế để bất kỳ ai (Giảng viên, Đán
 
 ```mermaid
 graph TD
-    Step1["1. Chuẩn bị Máy sạch<br/>(Git, Docker Engine, Compose)"] --> Step2["2. Clone Repository Kiểm thử<br/>git clone -b nhom10-qa-fuzzing ..."]
+    Step1["1. Chuẩn bị Máy sạch<br/>(Git, Docker Engine, Compose)"] --> Step2["2. Clone Repository Kiểm thử<br/>git clone -b main ..."]
     Step2 --> Step3["3. Khởi chạy Hệ thống Container<br/>docker compose up -d"]
     Step3 --> Step4["4. Kiểm tra Trạng thái<br/>docker compose ps"]
     Step4 --> Step5["5. Tái hiện Kiểm thử Fuzzing<br/>Chạy Fuzz Target với Minimized Inputs"]
@@ -40,10 +40,10 @@ Trên máy sạch (đã cài Git và Docker Desktop/Docker Engine), mở Termina
 
 ```bash
 # Clone repository của nhóm tại nhánh kiểm thử chính thức
-git clone -b nhom10-qa-fuzzing https://github.com/2312709/KTPM_Nhom10_R08-K09.git paperless-ngx-fuzzing
+git clone -b main https://github.com/2312709/KTPM_Nhom10_R08-K09.git main
 
 # Di chuyển vào thư mục dự án
-cd paperless-ngx-fuzzing
+cd main
 
 # Xác nhận mã nguồn hạt nhân và tài liệu đã hiện diện đầy đủ
 ls -la src/
@@ -228,7 +228,7 @@ python -m pytest -c /dev/null -o addopts="" tests/fuzzing/test_regression.py -q
 Thành viên A đã hoàn tất đóng gói và cấu trúc toàn bộ gói sản phẩm theo đúng quy định đề tài:
 
 ```text
-paperless-ngx-fuzzing/
+main/
 ├── docs/                                      # Thư mục Báo cáo Chuyên môn A-H
 │   ├── 01_Phan_A_Tong_Quan_He_Thong.md        # [Thành viên A] Tổng quan, V-Model, Actor, Use Case, Module
 │   ├── 02_Phan_B_Kien_Truc_He_Thong.md        # [Thành viên A] Container Diagram, CFG, McCabe Complexity, 3 Data Flows

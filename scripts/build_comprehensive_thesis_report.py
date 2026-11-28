@@ -1155,7 +1155,7 @@ def add_appendices(doc):
     pin_headers = ["Thông Số / Thuộc Tính", "Giá Trị Khóa Cứng (Pinned Values)", "Ghi Chú & Mục Đích Kỹ Thuật"]
     pin_rows = [
         ["Kho mã nguồn gốc upstream", "https://github.com/paperless-ngx/paperless-ngx.git", "Mã nguồn Paperless-ngx chính thức (Release Tag v2.12.1)"],
-        ["Kho mã nguồn kiểm thử Nhóm 10", "https://github.com/2312709/KTPM_Nhom10_R08-K09.git", "Branch: nhom10-qa-fuzzing (Chứa mã nguồn, Docker, docs, tests/fuzzing)"],
+        ["Kho mã nguồn kiểm thử Nhóm 10", "https://github.com/2312709/KTPM_Nhom10_R08-K09.git", "Branch: main (Chứa mã nguồn, Docker, docs, tests/fuzzing)"],
         ["Thẻ phát hành cố định", "v2.12.1", "Phiên bản phát hành ổn định (Production Stable)"],
         ["Mã băm Commit cố định (SHA)", "5f416a2b3478bd06569b0fa0d27cb0bb03ef0ecb", "Commit SHA của Tag v2.12.1 upstream"],
         ["Hình ảnh Docker Base", "ghcr.io/paperless-ngx/paperless-ngx:2.12.1", "Docker image nền, kết hợp mount trực tiếp ./src"],
@@ -1169,8 +1169,8 @@ def add_appendices(doc):
         "Quy trình chuẩn mực gồm 6 bước thực thi tuần tự trên máy tính sạch đã cài đặt Git và Docker Engine / Docker Desktop:\n"
         "• Bước 1: Chuẩn bị máy sạch và kiểm tra trạng thái hoạt động của Docker Engine (chạy lệnh: docker info).\n"
         "• Bước 2: Clone repository kiểm thử của nhóm tại nhánh chính thức:\n"
-        "  git clone -b nhom10-qa-fuzzing https://github.com/2312709/KTPM_Nhom10_R08-K09.git paperless-ngx-fuzzing\n"
-        "  cd paperless-ngx-fuzzing\n"
+        "  git clone -b main https://github.com/2312709/KTPM_Nhom10_R08-K09.git main\n"
+        "  cd main\n"
         "• Bước 3: Thiết lập tệp môi trường và khởi chạy hệ thống container tiêu chuẩn:\n"
         "  cp .env.example .env\n"
         "  docker compose up -d\n"
