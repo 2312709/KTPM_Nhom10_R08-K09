@@ -1,4 +1,4 @@
-FROM ghcr.io/paperless-ngx/paperless-ngx:2.12.1
+FROM ghcr.io/paperless-ngx/paperless-ngx:3.5.1
 
 # Cài đặt bổ sung các thư viện phụ thuộc cho Fuzzing
 RUN pip install --no-cache-dir atheris==2.3.0
